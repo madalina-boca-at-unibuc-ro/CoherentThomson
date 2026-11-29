@@ -25,7 +25,7 @@ chosen from the results.
    screen-integrated spectrum (`PEAKS` in `make_configs.py`). The a0 = 0.1 peaks are ~0.3 FWHM above ω_N,ref, so these
    also image a0 = 0.1 at the peak, as IV.C does (decided 2026-11-28; the ω_N,ref maps are kept). a0 = 0.25: radius
    16 θ_* with 1024 rings (LG (2, 2) has 0.4% / 1.9% of the flux beyond 8 θ_*, ≤ 2e-4 beyond 12), 0.5 λ for N = 2.
-   ~500 CPU h, ~2 h on 256 CPUs.
+   ~500 CPU h, ~2 h on 256 CPUs. Done: job 32594 (2026-11-28, 3 h 04 min).
 
 Map screen: circular, 512 equal-area rings × 65 azimuths (64 distinct; `plot_observables` takes ∂_φ by FFT).
 Lattice: 1 λ, and 0.5 λ for the a0 = 0.25 N = 2 lines (grating replica beyond 1.5 × the screen radius).

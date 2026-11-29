@@ -255,3 +255,10 @@ there predate the reorganization; `theory/archive/reorganization_plan.md` maps t
 - Flux at the peak beyond 8 / 12 theta_*: a0 = 0.1: <= 3e-6 / -; LG (0, 2) a0 = 0.25: 1.5e-4 / 3e-5 (N = 1),
   5e-5 / 2e-5 (N = 2); LG (2, 2) a0 = 0.25: 3.8e-3 / 1.9e-4 (N = 1), 1.9e-2 / 1.5e-4 (N = 2). 50% radius of LG (2, 2)
   N = 2 grows from 2.3 (a0 = 0.1) to 3.8 theta_* (a0 = 0.25): the lens spreads it.
+
+## 2026-11-29: Sec. IV.D/E stage 2 done (job 32594)
+
+- 8 peak maps `*_a0_{0p1,0p25}_N{1,2}_map`, hpc-node04, 256 CPUs, 3 h 04 min (runs 2 h 54 min; LG (2, 2) a0 = 0.25
+  N = 2 alone 1 h 15 min), commit 151dda1, no failures, all post-processing done. Copied to the Dell G15
+  (`~/output/paper_2026/prelim/fig_lg/`, 3.2 GB in all; rsync checksum dry run: identical to the cluster).
+  fresnel_phase_error <= 2.5e-4 rad. Analysis not yet done.
