@@ -262,3 +262,24 @@ there predate the reorganization; `theory/archive/reorganization_plan.md` maps t
   N = 2 alone 1 h 15 min), commit 151dda1, no failures, all post-processing done. Copied to the Dell G15
   (`~/output/paper_2026/prelim/fig_lg/`, 3.2 GB in all; rsync checksum dry run: identical to the cluster).
   fresnel_phase_error <= 2.5e-4 rad. Analysis not yet done.
+
+## 2026-11-30: Sec. IV.D/E analysis of the fig_lg maps
+
+`reports/2026_thomson_paper/prelim/fig_lg/analyse_lg.py` (calls `lg_decomposition.decompose_run` directly; run folders
+untouched): E_- on p = 0..8 at l = -2 (N = 1) / -5 (N = 2), (w0, z0) scan 25 x 61, z0 over +-1.5 Z_* (step 0.05 Z_*),
+reported at the largest single-mode share. Table: `fig_lg/analysis/lg_table.{csv,md}` (10 peak rows, 4 omega_ref rows).
+- Selection rule: Lambda_zz/P_z = (N(m+s)-s)/omega_N to <= 5e-6 relative in every map; opposite helicity <= 1e-9;
+  l impurity <= 2.3e-6.
+- a0 = 0.1 (a0^2 N_c = 0.3), peak: LG (0, 2): N = 1 LG_0^-2 0.994, w0_fit/w0 1.01, z0/Z_* 0.05 (series 0.07);
+  N = 2 LG_0^-5 0.960, w0_fit/w0 0.69 (u^2: 1/sqrt2), z0 ~ 0. LG (2, 2): N = 1 LG_2^-2 0.990, 0.99, z0 0;
+  N = 2 spread over p: p0 0.67, p2 0.05, p4 0.05, p5 0.07, w0_fit/w0 0.39 (sum p <= 8 only 0.89). These match the
+  earlier w0 = 25 lambda, 200-cycle LG (2, 2) a0 = 0.1 numbers (0.991 / 1.00; 0.692 / 0.39).
+- omega_ref vs peak at a0 = 0.1: shares within 0.03, w0_fit within 0.03 (LG content barely depends on the choice).
+- a0 = 0.25 (a0^2 N_c = 1.9), the lens: LG (0, 2): N = 1 LG_0^-2 0.850, w0_fit/w0 0.92, z0/Z_* 0.40 (series 0.39);
+  N = 2 no longer single-mode: best p = 2 at 0.59 (p1 0.15, p3 0.08, p4 0.08), w0_fit/w0 0.42, z0 0.15.
+  LG (2, 2): N = 1 LG_2^-2 0.897, w0_fit/w0 0.99, z0 0.10; N = 2 best p = 2 at 0.48 (p1 0.11, p4 0.11), w0_fit/w0 0.24,
+  z0 0.05, sum p <= 8 0.82. The LG (0, 2) N = 1 z0 scales roughly with a0^2 N_c (0.07 -> 0.40 for 0.3 -> 1.9).
+- RMS width w_eff/(Z theta_*) (plot_observables), a0 = 0.1 -> 0.25: LG (0, 2) 1.82 -> 2.42 (N = 1), 1.87 -> 3.27 (N = 2);
+  LG (2, 2) 2.81 -> 3.30, 3.15 -> 6.00.
+- Not done: the d_N lens-fidelity test at D = 27 needs `lg_decomposition._source_model` for p_z != 0 and the D != 1
+  dressing factor (runs_sec4_plan.md, "Code and post-processing"); not implemented.

@@ -37,3 +37,9 @@ hand. `require_clean_build true`: commit before building. Outputs: `~/output/pap
 **Note:** the earlier test `../fig_maps/10um_a0_0p1_LG02` (LG (0, 2), a0 = 0.1, N_c = 30, same screen) has the
 **opposite** laser helicity (`laser_zeta_2_im -1`): it is the anti-aligned case, not a repeat of
 `10um_LG02_a0_0p1_map`.
+
+## Analysis
+
+`analyse_lg.py` → `analysis/lg_table.{csv,md}`: angular momentum per photon, helicity and l purity, and the LG content
+of E_- (p = 0..8, waist and waist-position scan, z0 in Z_*) for the 8 peak maps and the 2 ω_ref maps (~30 min on a
+laptop). Results: `theory/work/dev_notes.md` (2026-11-30).
