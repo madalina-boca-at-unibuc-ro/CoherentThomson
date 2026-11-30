@@ -298,3 +298,6 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   If the error goes as the step squared, the full-grid LG (2, 2) a0 = 0.25 N = 1 share (0.897) is uncertain by ~0.015.
 - LG (2, 2) a0 = 0.25 N = 2: the best single mode is degenerate (p = 2 at w0 0.244 w0 and p = 3 at 0.206 w0, both 0.479):
   compare shares at a fixed (w0, z0), not the "best mode", in the Z test.
+- Z-test configs generated (fig_lg `make_configs.py` stage 3): 8 peak maps at 2 Z and 4 Z (Z/Z_* 5.62, 11.24; R_max
+  x2, x4; same rings and lattice), plus `10um_LG22_a0_0p25_N1_map_R2048`. `run_all.sh zscan2` / `zscan4`. Old configs
+  unchanged (diff).

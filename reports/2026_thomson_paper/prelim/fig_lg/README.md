@@ -27,6 +27,12 @@ chosen from the results.
    16 θ_* with 1024 rings (LG (2, 2) has 0.4% / 1.9% of the flux beyond 8 θ_*, ≤ 2e-4 beyond 12), 0.5 λ for N = 2.
    ~500 CPU h, ~2 h on 256 CPUs. Done: job 32594 (2026-11-28, 3 h 04 min).
 
+3. Z test (decided 2026-11-30): `run_all.sh zscan2` and `run_all.sh zscan4`, one job each: the 8 peak maps again
+   at 2 Z and 4 Z (`*_map_Z2`, `*_map_Z4`; screen radius scaled with Z, same angular coverage and rings), to check
+   that the LG coefficients at a fixed (w0, z0) do not depend on the screen position. `zscan2` also runs
+   `10um_LG22_a0_0p25_N1_map_R2048` (original Z, 2048 rings), since the ring-decimation check
+   (`decimate_rings.py`, dev_notes 2026-11-30) put that share at 0.897 ± ~0.015. ~3 h per job on 256 CPUs.
+
 Map screen: circular, 512 equal-area rings × 65 azimuths (64 distinct; `plot_observables` takes ∂_φ by FFT).
 Lattice: 1 λ, and 0.5 λ for the a0 = 0.25 N = 2 lines (grating replica beyond 1.5 × the screen radius).
 

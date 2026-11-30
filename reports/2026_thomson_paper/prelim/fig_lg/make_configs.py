@@ -11,6 +11,11 @@ Two stages, as in IV.B / IV.C (spectrum first):
   2. map: full circular screen. a0 = 0.1: one run per mode with N = 1, 2 at omega_{N,ref} (offset 0.25%, a fifth of
      the line width; agreed 2026-11-27), so it can run before the lines. a0 = 0.25: one run per harmonic at its peak,
      written only once PEAKS has the value.
+  3. Z test (2026-11-30): the 8 peak maps again at Z_FACTORS x the distance, screen radius scaled with it (same angular
+     coverage, same rings: the ring-decimation check, dev_notes 2026-11-30, shows the curvature phase between rings is
+     not the limit), ids `*_map_Z2`, `*_map_Z4`; the LG coefficients at a fixed (w0, z0) must not depend on Z. Plus
+     RING_CHECK: one peak map at the original Z with N_R RING_CHECK_N_R (`*_map_R2048`), for the ring resolution of
+     LG (2, 2) a0 = 0.25 N = 1.
 
 Shared physics: config/reference/spectrum_line_lattice_2d.cfg (polar lattice, beam radius from the LG table: 2.37 w0
 for (0, 2), 3.22 w0 for (2, 2); long_distance_direct_approx, trajectory_NT 100, cutoff 6). Each map config is its line
@@ -57,6 +62,9 @@ AMPLITUDES = {
 # flux beyond 8 theta_*, 1.5-2e-4 beyond 12; so 16 theta_*, with N_R doubled to keep the ring density.
 MAP = {'0p1': dict(theta_max=8.0, N_R=512), '0p25': dict(theta_max=16.0, N_R=1024)}
 N_PHI = 65
+Z_FACTORS = (2, 4)                        # stage 3: distance and screen radius x factor
+RING_CHECK = ('LG22', '0p25', 1)          # stage 3: this peak map with RING_CHECK_N_R rings at the original Z
+RING_CHECK_N_R = 2048
 # (mode tag, a0 tag, N) -> omega_peak (omega/omega_1) of the screen-integrated spectrum of the stage-1 line run
 # (parabolic refinement of the 0.0005 grid; dev_notes 2026-11-28). Stage 2: one map per entry, one harmonic per run.
 PEAKS = {
@@ -124,7 +132,7 @@ def main():
         base = f.readlines()
     D, gamma = doppler(PZ)
     total = 0.0
-    print(f'{"id":<32}{"Z [w0]":>9}{"R [w0]":>8}{"d [lambda]":>11}{"electrons":>10}{"points":>8}{"N_omega":>8}'
+    print(f'{"id":<36}{"Z [w0]":>9}{"R [w0]":>8}{"d [lambda]":>11}{"electrons":>10}{"points":>8}{"N_omega":>8}'
           f'{"CPU h":>8}')
     for p, l in MODES:
         mode_tag = f'LG{p}{l}'
@@ -163,22 +171,28 @@ def main():
                 n_e = sites((p, l), d)
                 cpu = n_e * amp['Nx'] * CYCLES * (6.4 + 0.5 * n_omega) * 1e-6 / 3600
                 total += cpu
-                print(f'{run_id:<32}{Z:>9.1f}{x_max:>8.2f}{d:>11}{n_e:>10.0f}{amp["Nx"]:>8}{n_omega:>8}{cpu:>8.1f}')
+                print(f'{run_id:<36}{Z:>9.1f}{x_max:>8.2f}{d:>11}{n_e:>10.0f}{amp["Nx"]:>8}{n_omega:>8}{cpu:>8.1f}')
             # stage 2: maps
             theta_max, n_r = MAP[a_tag]['theta_max'], MAP[a_tag]['N_R']
             jobs = []
             if a_tag == '0p1':   # stage 1: both harmonics at omega_N,ref in one run
                 jobs.append((f'10um_{mode_tag}_a0_{a_tag}_map', 2.0, {'N_harmonics': '2', 'N_harmonics_min': '1'},
-                             'N = 1, 2 at omega_N,ref'))
+                             'N = 1, 2 at omega_N,ref', 1, n_r))
             for N in (1, 2):     # stage 2: one harmonic at its spectral peak
                 peak = PEAKS.get((mode_tag, a_tag, N))
                 if peak is None:
                     print(f'{f"10um_{mode_tag}_a0_{a_tag}_N{N}_map":<32}  (after the line runs: PEAKS)')
                     continue
-                jobs.append((f'10um_{mode_tag}_a0_{a_tag}_N{N}_map', peak,
-                             {'omega_list': f'{N}:{peak} first_harmonic_frequency'}, f'N = {N} at the peak {peak}'))
-            for run_id, omega_max, freq_keys, what in jobs:
-                R = theta_max * Z_OVER_ZS
+                peak_keys = {'omega_list': f'{N}:{peak} first_harmonic_frequency'}
+                base_id = f'10um_{mode_tag}_a0_{a_tag}_N{N}_map'
+                jobs.append((base_id, peak, peak_keys, f'N = {N} at the peak {peak}', 1, n_r))
+                for f in Z_FACTORS:          # stage 3: Z test
+                    jobs.append((f'{base_id}_Z{f}', peak, peak_keys, f'N = {N} at the peak {peak}, Z x {f}', f, n_r))
+                if (mode_tag, a_tag, N) == RING_CHECK:
+                    jobs.append((f'{base_id}_R{RING_CHECK_N_R}', peak, peak_keys,
+                                 f'N = {N} at the peak {peak}, ring check', 1, RING_CHECK_N_R))
+            for run_id, omega_max, freq_keys, what, z_factor, n_r in jobs:
+                R = theta_max * Z_OVER_ZS * z_factor
                 d = spacing(omega_max, theta_max)
                 lines = list(line_cfg[1])
                 values = {
@@ -189,7 +203,7 @@ def main():
                     'circular_detector_R_max': f'{R:.3f} w0',
                     'circular_detector_N_R': str(n_r),
                     'circular_detector_N_phi': str(N_PHI),
-                    'circular_detector_distance': f'{Z:.1f} w0',
+                    'circular_detector_distance': f'{Z * z_factor:.1f} w0',
                     'beam_lattice_spacing': f'{d} lambda',
                 }
                 values.update(freq_keys)
@@ -197,14 +211,14 @@ def main():
                     set_key(lines, key, value)
                 header = (f'# GENERATED by reports/2026_thomson_paper/prelim/fig_lg/make_configs.py: do not edit.\n'
                           f'# {run_id}: Sec. IV.D/E field map. LG ({p}, {l}), a0 = {a0}, N_c = {N_C:g}, {what}; '
-                          f'circular screen Z/Z_* = {Z_OVER_ZS}, R = {theta_max:g} theta_*, {n_r} x {N_PHI}; '
+                          f'circular screen Z/Z_* = {Z_OVER_ZS * z_factor:g}, R = {theta_max:g} theta_*, {n_r} x {N_PHI}; '
                           f'd = {d} lambda.\n')
                 write(run_id, lines, header)
                 n_e = sites((p, l), d)
                 n_freq = 2 if 'N_harmonics' in freq_keys else 1
                 cpu = n_e * n_r * N_PHI * CYCLES * 2.5e-6 * n_freq / 3600
                 total += cpu
-                print(f'{run_id:<32}{Z:>9.1f}{R:>8.2f}{d:>11}{n_e:>10.0f}{n_r * N_PHI:>8}{n_freq:>8}{cpu:>8.1f}')
+                print(f'{run_id:<36}{Z * z_factor:>9.1f}{R:>8.2f}{d:>11}{n_e:>10.0f}{n_r * N_PHI:>8}{n_freq:>8}{cpu:>8.1f}')
     print(f'total {total:.0f} CPU h (estimate)')
 
 
