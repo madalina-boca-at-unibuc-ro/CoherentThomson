@@ -301,3 +301,4 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
 - Z-test configs generated (fig_lg `make_configs.py` stage 3): 8 peak maps at 2 Z and 4 Z (Z/Z_* 5.62, 11.24; R_max
   x2, x4; same rings and lattice), plus `10um_LG22_a0_0p25_N1_map_R2048`. `run_all.sh zscan2` / `zscan4`. Old configs
   unchanged (diff).
+- Z test launched: job 32638 (hpc-node04, 256 CPUs, 12 h limit), tmux `zscan`, `run_all.sh zscan2` then `zscan4` in one job (two jobs would race on the shared build/), commit 5c98390, log `~/output/paper_2026/prelim/fig_lg/zscan_20261130_154006.log`.
