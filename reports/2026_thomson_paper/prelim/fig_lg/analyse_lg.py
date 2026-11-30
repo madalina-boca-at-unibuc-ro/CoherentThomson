@@ -5,7 +5,7 @@ Sec. IV.D/E table from the fig_lg map runs: per (mode, a0, N) the angular moment
 
   python3 analyse_lg.py [--p-max 8] [--n-w0 25] [--n-z0 61] [--z0-span 1.5] [--root ~/output/paper_2026/prelim/fig_lg] [ids ...]
 
-Writes analysis/lg_table.csv and analysis/lg_table.md next to this script (and prints the markdown table).
+Writes analysis/<out-name>.{csv,md} (default lg_table) next to this script (and prints the markdown table).
 Default ids: the 8 peak maps (stage 2) and the 2 a0 = 0.1 maps at omega_N,ref (stage 1, two harmonics each).
 Lengths: w0 in units of the laser's w0 (10 lambda_L); z0 (waist position of the fitted basis, from the sheet, along the
 propagation) in units of Z_* = k_1,ref w0^2/2 (scaled_parameters.py's value in run_log.txt).
@@ -106,6 +106,7 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('ids', nargs='*', default=DEFAULT_IDS)
     parser.add_argument('--root', default=os.path.expanduser('~/output/paper_2026/prelim/fig_lg'))
+    parser.add_argument('--out-name', default='lg_table', help='analysis/<name>.{csv,md} (default lg_table)')
     parser.add_argument('--p-max', type=int, default=8)
     parser.add_argument('--n-w0', type=int, default=25)
     parser.add_argument('--n-z0', type=int, default=61)
@@ -121,20 +122,21 @@ def main(argv):
         mode, a0 = re.match(r'10um_(LG\d\d)_a0_(\w+?)_', run_id).groups()
         for row in analyse(run, args.p_max, args.n_w0, args.n_z0, args.z0_span):
             rows.append({'id': run_id, 'mode': mode, 'a0': float(a0.replace('p', '.')),
-                         'at': 'peak' if re.search(r'_N\d_map$', run_id) else 'ref', **row,
+                         'at': 'peak' if re.search(r'_N\d_map', run_id) else 'ref',
+                         'dec': int(re.search(r'_dec(\d+)$', run_id).group(1)) if '_dec' in run_id else 1, **row,
                          'run': os.path.basename(run)})
         print(f'{run_id}: done', flush=True)
 
-    table = pd.DataFrame(rows).sort_values(['at', 'mode', 'a0', 'N'])
+    table = pd.DataFrame(rows).sort_values(['at', 'mode', 'a0', 'N', 'dec'])
     out_dir = os.path.join(HERE, 'analysis')
     os.makedirs(out_dir, exist_ok=True)
-    table.to_csv(os.path.join(out_dir, 'lg_table.csv'), index=False, float_format='%.6g')
-    cols = ['mode', 'a0', 'N', 'at', 'omega', 'l', 'Lambda_over_P', 'Lambda_over_P_theory', 'plus_fraction',
+    table.to_csv(os.path.join(out_dir, f'{args.out_name}.csv'), index=False, float_format='%.6g')
+    cols = ['mode', 'a0', 'N', 'at', 'dec', 'omega', 'l', 'Lambda_over_P', 'Lambda_over_P_theory', 'plus_fraction',
             'l_impurity', 'best_p', 'best_share', 'sum_share', 'w0_fit_over_w0', 'z0_over_Zstar', 'z0_edge', 'w0_edge',
             'series_w0_over_w0', 'series_z0_over_Zstar', 'series_abs_t', 'edge_fraction']
     cols += sorted(c for c in table.columns if c.startswith('share_p'))
     md = to_markdown(table[[c for c in cols if c in table.columns]])
-    with open(os.path.join(out_dir, 'lg_table.md'), 'w') as f:
+    with open(os.path.join(out_dir, f'{args.out_name}.md'), 'w') as f:
         f.write(f'p_max {args.p_max}, n_w0 {args.n_w0}, n_z0 {args.n_z0} z0 over +-{args.z0_span} Z_*\n\n')
         f.write(md + '\n')
     print(md)

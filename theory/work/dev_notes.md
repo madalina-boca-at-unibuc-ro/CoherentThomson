@@ -283,3 +283,18 @@ reported at the largest single-mode share. Table: `fig_lg/analysis/lg_table.{csv
   LG (2, 2) 2.81 -> 3.30, 3.15 -> 6.00.
 - Not done: the d_N lens-fidelity test at D = 27 needs `lg_decomposition._source_model` for p_z != 0 and the D != 1
   dressing factor (runs_sec4_plan.md, "Code and post-processing"); not implemented.
+
+## 2026-11-30: fig_lg ring-decimation check (before the 2Z / 4Z screen runs)
+
+`fig_lg/decimate_rings.py`: copies of the 10 maps keeping every 2nd / 4th ring (`~/output_tests/fig_lg_decimation/`),
+refitted with `analyse_lg.py --out-name decimation` (`fig_lg/analysis/decimation.{csv,md}`). Keeping every f-th ring has
+the ring-to-ring wavefront-curvature phase of an f Z screen (k theta_max^2 Z / 2 N_R), but also an f times coarser r^2
+step against the beam width, which a larger Z at fixed angular coverage does not change (the width in theta is already
+within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the run log, not re-tested.
+- N = 2 maps (curvature step up to 2.8 rad at a0 = 0.1, 5.6 rad at a0 = 0.25 for f = 4): shares change <= 0.017,
+  w0_fit <= 0.003 w0, z0 unchanged. So the curvature phase is not the limit: the 2Z / 4Z runs can keep N_R 512 / 1024.
+- N = 1 maps are the sensitive ones (beam-width sampling): f = 2 changes <= 0.009 except LG (2, 2) a0 = 0.25 (0.897 ->
+  0.854); f = 4: LG (0, 2) a0 = 0.25 0.85 -> 0.80, LG (2, 2) a0 = 0.1 0.99 -> 0.95, LG (2, 2) a0 = 0.25 0.90 -> 0.56.
+  If the error goes as the step squared, the full-grid LG (2, 2) a0 = 0.25 N = 1 share (0.897) is uncertain by ~0.015.
+- LG (2, 2) a0 = 0.25 N = 2: the best single mode is degenerate (p = 2 at w0 0.244 w0 and p = 3 at 0.206 w0, both 0.479):
+  compare shares at a fixed (w0, z0), not the "best mode", in the Z test.
