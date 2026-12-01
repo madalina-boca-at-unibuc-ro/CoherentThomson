@@ -302,3 +302,16 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   x2, x4; same rings and lattice), plus `10um_LG22_a0_0p25_N1_map_R2048`. `run_all.sh zscan2` / `zscan4`. Old configs
   unchanged (diff).
 - Z test launched: job 32638 (hpc-node04, 256 CPUs, 12 h limit), tmux `zscan`, `run_all.sh zscan2` then `zscan4` in one job (two jobs would race on the shared build/), commit 5c98390, log `~/output/paper_2026/prelim/fig_lg/zscan_20261130_154006.log`.
+
+## 2026-12-01: fig_lg Z test done (job 32638): LG content independent of the screen distance
+
+- Job 32638 (hpc-node04, 256 CPUs, 6 h 52 min, commit 5c98390, no failures): 8 peak maps at 2 Z and 4 Z
+  (Z/Z_* 5.62, 11.24) and `10um_LG22_a0_0p25_N1_map_R2048`. Copied to the Dell G15 (fig_lg 6.6 GB; rsync checksum dry
+  run identical).
+- `analyse_lg.py --fixed-from analysis/lg_table.csv` (new option): every run fitted at its stage-2 map's (w0, z0)
+  (`analysis/zscan_fixed.{csv,md}`). Shares per p change by <= 1.4e-3 at 2 Z / 4 Z (LG (2, 2) a0 = 0.25 N = 1), <= 9e-4
+  for LG (0, 2) a0 = 0.25 N = 1, <= 1e-4 for the other six (<= 1e-5 for every N = 2). Lambda_zz/P_z of each run (its own
+  plot_observables) equals the selection rule to <= 5.3e-6; opposite helicity and l impurity unchanged. So the
+  Z/Z_* = 2.81 coefficients, w0_fit and z0 stand.
+- Ring check: LG (2, 2) a0 = 0.25 N = 1 with 2048 rings: share 0.8966 -> 0.8996 (max change per p 2.9e-3). The 1024-ring
+  value is good to ~0.003, better than the decimation estimate (+-0.015): the decimation check is pessimistic.

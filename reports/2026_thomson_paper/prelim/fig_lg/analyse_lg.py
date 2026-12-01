@@ -4,6 +4,7 @@ Sec. IV.D/E table from the fig_lg map runs: per (mode, a0, N) the angular moment
 (lg_decomposition.decompose_run, called directly: the run folders and their run_log.txt are not touched).
 
   python3 analyse_lg.py [--p-max 8] [--n-w0 25] [--n-z0 61] [--z0-span 1.5] [--root ~/output/paper_2026/prelim/fig_lg] [ids ...]
+  python3 analyse_lg.py --fixed-from analysis/lg_table.csv --out-name zscan_fixed <ids incl. _Z2, _Z4, _R2048>
 
 Writes analysis/<out-name>.{csv,md} (default lg_table) next to this script (and prints the markdown table).
 Default ids: the 8 peak maps (stage 2) and the 2 a0 = 0.1 maps at omega_N,ref (stage 1, two harmonics each).
@@ -53,15 +54,30 @@ def observables(text):
     return out
 
 
-def analyse(run, p_max, n_w0, n_z0, z0_span):
+def base_id(run_id):
+    """The stage-2 map an id derives from (`_Z2`, `_Z4`, `_R2048`, `_dec4` suffixes removed)."""
+    return re.sub(r'_(Z\d+|R\d+|dec\d+)$', '', run_id)
+
+
+def analyse(run, p_max, n_w0, n_z0, z0_span, fixed=None):
+    """fixed: None (scan), or a dict N -> (w0 / laser w0, z0 / Z_*): fit only at that one (w0, z0) per harmonic."""
     text = open(os.path.join(run, 'run_log.txt')).read()
     Z_star = log_value(text, 'Z_star')                # lambda_L
     theta_star = log_value(text, 'theta_star')        # rad
     w0_laser = log_value(text, 'w0_over_lambda')      # lambda_L
     obs = observables(text)
-    z0_values = np.linspace(-z0_span, z0_span, n_z0) * Z_star
-    _, summary, context = decompose_run(os.path.join(run, 'radiation_field.dat'), ['minus'], p_max=p_max,
-                                        n_w0=n_w0, z0_spec=','.join(f'{z:.6g}' for z in z0_values), z0_unit='lambda')
+    field = os.path.join(run, 'radiation_field.dat')
+    if fixed is None:
+        z0_values = np.linspace(-z0_span, z0_span, n_z0) * Z_star
+        _, summary, context = decompose_run(field, ['minus'], p_max=p_max, n_w0=n_w0,
+                                            z0_spec=','.join(f'{z:.6g}' for z in z0_values), z0_unit='lambda')
+    else:
+        summary = []
+        for N, (w0_rel, z0_rel) in fixed.items():
+            _, part, context = decompose_run(field, ['minus'], harmonic=N, p_max=p_max,
+                                             w0_spec=f'{w0_rel * w0_laser:.10g}', w0_unit='lambda',
+                                             z0_spec=f'{z0_rel * Z_star:.10g}', z0_unit='lambda')
+            summary += part
     lam = context['lambda_L']
     rows = []
     for s in summary:
@@ -111,6 +127,9 @@ def main(argv):
     parser.add_argument('--n-w0', type=int, default=25)
     parser.add_argument('--n-z0', type=int, default=61)
     parser.add_argument('--z0-span', type=float, default=1.5, help='z0 scan over +-span Z_* (default 1.5)')
+    parser.add_argument('--fixed-from', metavar='CSV',
+                        help="no scan: fit each id at the (w0, z0) of its stage-2 map's row (base id, same N) in this "
+                             "table (e.g. analysis/lg_table.csv), so the Z test compares shares in one fixed basis")
     args = parser.parse_args(argv)
 
     rows = []
@@ -120,24 +139,37 @@ def main(argv):
             print(f'{run_id}: no finished run, skipped')
             continue
         mode, a0 = re.match(r'10um_(LG\d\d)_a0_(\w+?)_', run_id).groups()
-        for row in analyse(run, args.p_max, args.n_w0, args.n_z0, args.z0_span):
+        fixed = None
+        if args.fixed_from:
+            ref = pd.read_csv(args.fixed_from)
+            ref = ref[ref['id'] == base_id(run_id)]
+            if ref.empty:
+                print(f'{run_id}: no row for {base_id(run_id)} in {args.fixed_from}, skipped')
+                continue
+            fixed = {int(r.N): (r.w0_fit_over_w0, r.z0_over_Zstar) for r in ref.itertuples()}
+        for row in analyse(run, args.p_max, args.n_w0, args.n_z0, args.z0_span, fixed):
             rows.append({'id': run_id, 'mode': mode, 'a0': float(a0.replace('p', '.')),
                          'at': 'peak' if re.search(r'_N\d_map', run_id) else 'ref',
-                         'dec': int(re.search(r'_dec(\d+)$', run_id).group(1)) if '_dec' in run_id else 1, **row,
+                         'dec': int(re.search(r'_dec(\d+)$', run_id).group(1)) if '_dec' in run_id else 1,
+                         'Z_factor': int(re.search(r'_Z(\d+)$', run_id).group(1)) if re.search(r'_Z\d+$', run_id) else 1,
+                         'N_R': int(re.search(r'_R(\d+)$', run_id).group(1)) if re.search(r'_R\d+$', run_id) else 0,
+                         **row,
                          'run': os.path.basename(run)})
         print(f'{run_id}: done', flush=True)
 
-    table = pd.DataFrame(rows).sort_values(['at', 'mode', 'a0', 'N', 'dec'])
+    table = pd.DataFrame(rows).sort_values(['at', 'mode', 'a0', 'N', 'dec', 'N_R', 'Z_factor'])
     out_dir = os.path.join(HERE, 'analysis')
     os.makedirs(out_dir, exist_ok=True)
     table.to_csv(os.path.join(out_dir, f'{args.out_name}.csv'), index=False, float_format='%.6g')
-    cols = ['mode', 'a0', 'N', 'at', 'dec', 'omega', 'l', 'Lambda_over_P', 'Lambda_over_P_theory', 'plus_fraction',
+    cols = ['mode', 'a0', 'N', 'at', 'dec', 'Z_factor', 'N_R', 'omega', 'l', 'Lambda_over_P', 'Lambda_over_P_theory', 'plus_fraction',
             'l_impurity', 'best_p', 'best_share', 'sum_share', 'w0_fit_over_w0', 'z0_over_Zstar', 'z0_edge', 'w0_edge',
             'series_w0_over_w0', 'series_z0_over_Zstar', 'series_abs_t', 'edge_fraction']
     cols += sorted(c for c in table.columns if c.startswith('share_p'))
     md = to_markdown(table[[c for c in cols if c in table.columns]])
     with open(os.path.join(out_dir, f'{args.out_name}.md'), 'w') as f:
-        f.write(f'p_max {args.p_max}, n_w0 {args.n_w0}, n_z0 {args.n_z0} z0 over +-{args.z0_span} Z_*\n\n')
+        basis = (f'fixed (w0, z0) from {os.path.basename(args.fixed_from)}' if args.fixed_from else
+                 f'n_w0 {args.n_w0}, n_z0 {args.n_z0} z0 over +-{args.z0_span} Z_*')
+        f.write(f'p_max {args.p_max}, {basis} (N_R 0: the stage-2 ring count)\n\n')
         f.write(md + '\n')
     print(md)
 

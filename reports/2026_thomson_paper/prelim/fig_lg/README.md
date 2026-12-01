@@ -49,3 +49,5 @@ hand. `require_clean_build true`: commit before building. Outputs: `~/output/pap
 `analyse_lg.py` → `analysis/lg_table.{csv,md}`: angular momentum per photon, helicity and l purity, and the LG content
 of E_- (p = 0..8, waist and waist-position scan, z0 in Z_*) for the 8 peak maps and the 2 ω_ref maps (~30 min on a
 laptop). Results: `theory/work/dev_notes.md` (2026-11-30).
+Z test (2026-12-01): `analyse_lg.py --fixed-from analysis/lg_table.csv --out-name zscan_fixed <ids>` fits each run at its
+stage-2 map's (w0, z0): `analysis/zscan_fixed.{csv,md}`. Shares agree to <= 1.4e-3 at 2 Z and 4 Z.
