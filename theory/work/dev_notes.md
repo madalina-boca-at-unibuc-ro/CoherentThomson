@@ -315,3 +315,10 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   Z/Z_* = 2.81 coefficients, w0_fit and z0 stand.
 - Ring check: LG (2, 2) a0 = 0.25 N = 1 with 2048 rings: share 0.8966 -> 0.8996 (max change per p 2.9e-3). The 1024-ring
   value is good to ~0.003, better than the decimation estimate (+-0.015): the decimation check is pessimistic.
+
+## 2026-12-02: moving to the school laptop
+
+- `~/output/paper_2026/` (fig_spectrum, fig_maps, fig_lg; 12 GB) copied to `~/Dropbox/tr/output/paper_2026/` for the
+  other laptop (temporary; move it to `~/output/paper_2026/` there, the scripts expect that path). The cluster has the
+  same runs except the laptop-only `fig_maps/10um_a0_0p1_LG02/` and `fig_maps_preview.png`. The ring-decimation copies
+  (`~/output_tests/fig_lg_decimation/`, 263 MB) are not copied: `decimate_rings.py` regenerates them in a minute.
