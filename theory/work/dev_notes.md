@@ -350,3 +350,9 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   imaging-frequency difference through d_N. Found and fixed: `--angular` referenced the θ-dependent free-flight
   phase to the start of the ξ grid instead of the collision (spurious phase per screen angle at D ≠ 1); lens table
   regenerated (angular columns change ≤ 2e-4).
+
+## 2026-12-02: IV.D figure script
+
+- `reports/2026_thomson_paper/figures/fig_lg_content.py`: Fig. `fig:lg_content` (three N = 2 cases, (w0, z0)
+  share map + a_p in the complex plane with the spec 17 model overlaid). Model coefficients match to
+  |Δa_p| ≤ 4.6e-3 (LG (0, 2) a0 = 0.1: 1.5e-3; LG (2, 2) a0 = 0.1: 4.6e-3; LG (0, 2) a0 = 0.25: 3.2e-3).
