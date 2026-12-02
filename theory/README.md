@@ -50,7 +50,7 @@ Detail in `work/dev_notes_2026-07-28_to_2026-11-23.md` unless noted.
 
 ## specs/ and implemented/
 
-Next free number: 17.
+Next free number: 18.
 
 | NN | Spec | Implemented | Status |
 |---|---|---|---|
@@ -70,6 +70,7 @@ Next free number: 17.
 | 14 | Collision timing: honour `laser_delay`, start each electron at the pulse front (collision at the LG focus) | Implementation notes | Done (Python cross-check deferred: the reference keeps the old arrangement) |
 | 15 | Dense spectrum on a screen line: dP_z/dω, \|E₊\|, \|E₋\| maps in (θ, ω) | Implementation notes | Done |
 | 16 | Screen fields at arbitrary frequencies: `omega_list` (`N:value`), harmonic index in the run log, spectrum peaks | Implementation notes | Done |
+| 17 | Dressing factor d_N for a moving sheet (D ≠ 1): coherent-source prediction and lens fidelity for the paper runs | Implementation notes | Done to the checkpoint (A–C; own-direction factor now default); test D open |
 
 ## work/
 

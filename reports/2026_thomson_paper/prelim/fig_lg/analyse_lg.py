@@ -6,7 +6,13 @@ Sec. IV.D/E table from the fig_lg map runs: per (mode, a0, N) the angular moment
   python3 analyse_lg.py [--p-max 8] [--n-w0 25] [--n-z0 61] [--z0-span 1.5] [--root ~/output/paper_2026/prelim/fig_lg] [ids ...]
   python3 analyse_lg.py --fixed-from analysis/lg_table.csv --out-name zscan_fixed <ids incl. _Z2, _Z4, _R2048>
 
+  python3 analyse_lg.py --lens [--root ...] [ids ...]       # spec 17: lens fidelity table, analysis/lens_table.{csv,md}
+
 Writes analysis/<out-name>.{csv,md} (default lg_table) next to this script (and prints the markdown table).
+--lens skips the LG fits and tabulates the coherent-source prediction of E_- (spec 17): fidelity without dressing,
+with d_N, its phase only and magnitude only, with the screen-angle term, with the laser mode along the path, and both;
+all use each electron's own direction in the single-electron angular factor (the _centred columns: from the sheet
+centre, the pre-2026-12-02 default).
 Default ids: the 8 peak maps (stage 2) and the 2 a0 = 0.1 maps at omega_N,ref (stage 1, two harmonics each).
 Lengths: w0 in units of the laser's w0 (10 lambda_L); z0 (waist position of the fitted basis, from the sheet, along the
 propagation) in units of Z_* = k_1,ref w0^2/2 (scaled_parameters.py's value in run_log.txt).
@@ -109,6 +115,31 @@ def analyse(run, p_max, n_w0, n_z0, z0_span, fixed=None):
     return rows
 
 
+def lens_rows(run):
+    """Spec 17 lens fidelities of E_- for every harmonic of one run (prediction only, all variants)."""
+    field = os.path.join(run, 'radiation_field.dat')
+    _, summary, context = decompose_run(field, ['minus'], prediction_only=True, angular=True, path=True)
+    lam = context['lambda_L']
+    w0_laser = log_value(open(os.path.join(run, 'run_log.txt')).read(), 'w0_over_lambda')
+    rows = []
+    for s in summary:
+        p = s['prediction']
+        if not isinstance(p, dict):
+            print(f"  N = {s['N']}: no prediction ({p})")
+            continue
+        d, path = p['dressed'], p['path']
+        rows.append({'omega': s['omega'], 'N': s['N'], 'D': p['D'], 'fid_bare': p['fidelity'],
+                     'fid_dN': d['fidelity'], 'fid_phase': d['phase_only'], 'fid_abs': d['abs_only'],
+                     'fid_angular': p['angular']['fidelity'],
+                     'fid_path': path['fidelity'] if isinstance(path, dict) else np.nan,
+                     'fid_path_angular': path.get('fidelity_with_angular', np.nan) if isinstance(path, dict) else np.nan,
+                     'fid_bare_centred': p['fidelity_centred'], 'fid_dN_centred': d['fidelity_centred'],
+                     'fid_path_centred': path['fidelity_centred'] if isinstance(path, dict) else np.nan,
+                     'abs_d0': d['abs_d0'], 'r_pk_over_w0': d['r_pk'] / lam / w0_laser, 'abs_d_pk': d['abs_d_pk'],
+                     'phase_pk': d['phase_pk'], 'outside': p['outside']})
+    return rows
+
+
 def to_markdown(frame):
     """Plain markdown table (no tabulate dependency); floats to 4 significant digits."""
     def fmt(v):
@@ -130,8 +161,12 @@ def main(argv):
     parser.add_argument('--fixed-from', metavar='CSV',
                         help="no scan: fit each id at the (w0, z0) of its stage-2 map's row (base id, same N) in this "
                              "table (e.g. analysis/lg_table.csv), so the Z test compares shares in one fixed basis")
+    parser.add_argument('--lens', action='store_true',
+                        help='spec 17: only the coherent-source prediction fidelities -> analysis/lens_table.{csv,md}')
     args = parser.parse_args(argv)
 
+    if args.lens:
+        return lens_main(args)
     rows = []
     for run_id in args.ids:
         run = latest_run(args.root, run_id)
@@ -170,6 +205,41 @@ def main(argv):
         basis = (f'fixed (w0, z0) from {os.path.basename(args.fixed_from)}' if args.fixed_from else
                  f'n_w0 {args.n_w0}, n_z0 {args.n_z0} z0 over +-{args.z0_span} Z_*')
         f.write(f'p_max {args.p_max}, {basis} (N_R 0: the stage-2 ring count)\n\n')
+        f.write(md + '\n')
+    print(md)
+
+
+def lens_main(args):
+    rows = []
+    for run_id in args.ids:
+        run = latest_run(args.root, run_id)
+        if run is None:
+            print(f'{run_id}: no finished run, skipped')
+            continue
+        mode, a0 = re.match(r'10um_(LG\d\d)_a0_(\w+?)_', run_id).groups()
+        for row in lens_rows(run):
+            rows.append({'id': run_id, 'mode': mode, 'a0': float(a0.replace('p', '.')),
+                         'at': 'peak' if re.search(r'_N\d_map', run_id) else 'ref', **row, 'run': os.path.basename(run)})
+        print(f'{run_id}: done', flush=True)
+    table = pd.DataFrame(rows).sort_values(['at', 'mode', 'a0', 'N'])
+    out_dir = os.path.join(HERE, 'analysis')
+    os.makedirs(out_dir, exist_ok=True)
+    name = args.out_name if args.out_name != 'lg_table' else 'lens_table'
+    table.to_csv(os.path.join(out_dir, f'{name}.csv'), index=False, float_format='%.8g')
+    cols = ['mode', 'a0', 'N', 'at', 'omega', 'D', 'fid_bare', 'fid_dN', 'fid_phase', 'fid_abs', 'fid_angular',
+            'fid_path', 'fid_path_angular', 'fid_bare_centred', 'fid_dN_centred', 'fid_path_centred', 'abs_d0', 'r_pk_over_w0', 'abs_d_pk', 'phase_pk', 'outside']
+    frame = table[cols].copy()
+    md_lines = ['| ' + ' | '.join(cols) + ' |', '|' + '---|' * len(cols)]
+    for r in frame.itertuples(index=False):
+        md_lines.append('| ' + ' | '.join(
+            (f'{v:.6f}' if c.startswith('fid') else f'{v:.4g}') if isinstance(v, float) else str(v)
+            for c, v in zip(cols, r)) + ' |')
+    md = '\n'.join(md_lines)
+    with open(os.path.join(out_dir, f'{name}.md'), 'w') as f:
+        f.write('Spec 17 lens fidelities of E_- (coherent-source prediction, 1 = the whole field explained up to one '
+                'complex scale); fid_angular: screen-angle term (17 angles); fid_path: laser mode along the path; '
+                'fid_path_angular: both. All use each electron\'s own direction in the single-electron angular factor; '
+                '_centred: the earlier factor from the sheet centre.\n\n')
         f.write(md + '\n')
     print(md)
 

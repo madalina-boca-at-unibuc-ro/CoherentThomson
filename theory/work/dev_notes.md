@@ -322,3 +322,26 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   other laptop (temporary; move it to `~/output/paper_2026/` there, the scripts expect that path). The cluster has the
   same runs except the laptop-only `fig_maps/10um_a0_0p1_LG02/` and `fig_maps_preview.png`. The ring-decimation copies
   (`~/output_tests/fig_lg_decimation/`, 263 MB) are not copied: `decimate_rings.py` regenerates them in a minute.
+
+## 2026-12-02: spec 17 drafted (dressing factor for D ≠ 1)
+
+- `theory/specs/17_dressing_factor_moving_beam.md` (DRAFT): extends the coherent-source prediction of
+  `lg_decomposition.py` to the moving sheet (paper IV.E lens table). On axis the rate becomes
+  ω/(ω_L D²)(1 + A) − N, so d_N is D-independent at fixed ω/ω_1,ref; options for the screen-angle term (twin
+  differences) and the laser mode along the electron's path (Gouy/curvature, ~1e-3 of the frequency for LG (2, 2)).
+  Tests: D = 1 regression, single-electron calibration at D = 27, fig_lg lens table, a0 = 1 twins.
+
+## 2026-12-02: spec 17 implemented to the checkpoint (Legion)
+
+- `lg_decomposition.py`: d_N for D ≠ 1 (on axis: k_ratio/D²), `--angular`, `--path`, `--prediction-only`, plus an
+  `electron_angle` variant (each electron's own direction in the angular factor; not in the spec). Details and
+  tables: `theory/implemented/17_dressing_factor_moving_beam.md`.
+- Test A (at rest): old fidelities reproduced to every printed digit. Test B (`checks/dressing_moving/`, single
+  electrons at D = 27): N = 1 d_N(r) to 1 − fidelity 5e-11 (a0 = 0.01) and 8e-6 (a0 = 0.25) with the path term,
+  whose sign is confirmed; N = 2 off axis limited by the longitudinal-field term (~1/θ²).
+- Test C (fig_lg, `analysis/lens_table.md`): with d_N + path + own direction, all 12 maps ≥ 0.9998 (N = 1 with d_N
+  alone ≥ 0.9968; N = 2 needed the own-direction factor: LG (2, 2) a0 = 0.1 0.92 → 0.9999).
+- Not committed. Open: test D (a0 = 1, 800 nm twins, angular term); whether electron_angle becomes the default.
+- Later the same day: own-direction angular factor made the default (user's decision); `_centred` variants keep the
+  old factor. Test A rerun: centred = old numbers; default at rest E_- N = 2 0.9986 → 0.9993 (a0 = 0.1). Lens table
+  regenerated (d_N + path: all 12 maps ≥ 0.9998).

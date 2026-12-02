@@ -246,3 +246,7 @@ current runs.
 **A moving beam** (runs A–D of the scientific report, `γ ≈ 13.5`). The same dent exists there: in the lab the
 electrons slow down rather than drift. The model would need the Doppler mapping of the source, the same item still
 open for the coherent-source prediction.
+
+**Done by spec 17 (2026-12-02):** `theory/specs/17_dressing_factor_moving_beam.md`, `theory/implemented/17_*`. On
+axis the rate becomes `ω/(ω_L D²)(1 + A) − N`; options for the screen angle and the mode along the path. Test 2 above
+(single-electron calibration) is done at D = 27 in `checks/dressing_moving/`.

@@ -26,9 +26,11 @@ laser's l and spin about lab +z (both times sign(n_laser,z)), and the helicity-s
 carries l = J - s. Everything (grid azimuth, field components, l) is in the lab frame, so a screen facing -Oz needs
 no special case beyond mapping its local grid to lab coordinates.
 
-For electrons at rest and an LG laser, each helicity component is also compared with a parameter-free
-coherent-source prediction (coherent_source_prediction: the laser mode to the N-th power, Fresnel-propagated, times
-the single-electron angular factor theta^|dl|), reported as a fidelity. Harmonics N >= 2 of a structured laser are
+For an LG laser and electrons at rest or a head-on moving sheet (spec 17), each helicity component is also compared
+with a parameter-free coherent-source prediction (coherent_source_prediction: the laser mode to the N-th power, with
+and without the ponderomotive dressing factor d_N(r), Fresnel-propagated, times the single-electron angular factor
+theta^|dl|), reported as a fidelity (--prediction-only skips the LG fits; --angular, --path add the spec 17
+variants). Harmonics N >= 2 of a structured laser are
 not single LG modes, so this, not the dominant-mode w0, is their test.
 
     python3 py_scripts/radiation/lg_decomposition.py [--incident] [--harmonic N] [--component plus minus Ex Ey]
@@ -55,6 +57,7 @@ from utils.run_output_utils import find_latest_output_file, field_config_path, i
 from plot_field import read_config_value, read_length, get_screen_coordinates, DETECTOR_AXES_UNIT
 from faraday_frame_utils import BOHR_RADIUS_M, C_LIGHT, convert_unit_to_number, get_detector_local_rotation
 from field_components import helicity_components  # moved there (spec 13); still importable from here
+from utils.scaled_parameters import scaled_parameters
 from plot_observables import (
     _get_E_total,
     _read_fundamental_frequency_au,
@@ -107,6 +110,8 @@ _PREDICTION_CONTAINED = 0.999
 # Ponderomotive dressing factor (dressing_factor): laser-phase points across the pulse, source radii per chunk.
 _DRESSING_XI_POINTS = 4000
 _DRESSING_CHUNK = 512
+# Screen angles (linear in theta^2 up to the screen edge) for the angular dressing option (spec 17 §2.3).
+_ANGULAR_THETA_POINTS = 17
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -221,14 +226,18 @@ def fresnel_propagate_radial(source, rr, L, rho, s, k):
         E(rho) = (k/(i s)) (-i)^L e^{ik rho^2/(2s)} int S(r) e^{ik r^2/(2s)} J_L(k rho r/s) r dr,
 
     times e^{iL phi}, with the carrier e^{iks} left out as in lg_mode (the self-test checks the two agree).
+    `source` is (len(rr),) or (len(rr), n) for n sources at once (one Bessel matrix); E has shape (len(rho),) or
+    (len(rho), n).
     """
     w_r = np.full(len(rr), rr[1] - rr[0]); w_r[[0, -1]] *= 0.5
-    integrand = source * np.exp(0.5j * k * rr ** 2 / s) * rr * w_r
-    E = np.empty(len(rho), dtype=complex)
+    factor = np.exp(0.5j * k * rr ** 2 / s) * rr * w_r
+    integrand = source * (factor if np.ndim(source) == 1 else factor[:, None])
+    E = np.empty((len(rho),) + np.shape(source)[1:], dtype=complex)
     for start in range(0, len(rho), _FRESNEL_CHUNK):        # bounded memory: chunk x len(rr) Bessel values
         chunk = rho[start:start + _FRESNEL_CHUNK]
         E[start:start + _FRESNEL_CHUNK] = scipy.special.jv(L, np.outer(chunk, k * rr / s)) @ integrand
-    return (k / (1j * s)) * (-1j) ** L * np.exp(0.5j * k * rho ** 2 / s) * E
+    outer = (k / (1j * s)) * (-1j) ** L * np.exp(0.5j * k * rho ** 2 / s)
+    return outer * E if E.ndim == 1 else outer[:, None] * E
 
 
 def laser_intensity_profile(r, p, l, w0):
@@ -244,40 +253,113 @@ def laser_intensity_profile(r, p, l, w0):
     return (npn * u ** (0.5 * a) * scipy.special.hyp1f1(-p, a + 1, u) * np.exp(-0.5 * u)) ** 2
 
 
-def dressing_factor(rr, N, k_ratio, A_r, envelope):
+def laser_mode_ratio(r, z_L, p, l, w0, k_L):
     """
-    Ponderomotive dressing factor d_N(r) of an electron at rest (theory/work/future_dev/ponderomotive_lens.md), for a
-    screen facing the laser, weak field, cycle-averaged <a^2>:
+    f(r, z_L)/f(r, 0) of the C++ LG mode (LaguerreGaussLaser::complex_amplitude, the manuscript's Eq. lg_mode) without
+    its azimuthal factor, z_L along the laser's own propagation from the focus. exp(-i omega t) convention as lg_mode:
+    + curvature k r^2/(2 R_c), - Gouy (2p+|l|+1) psi. Written as a ratio so that the |l| power of r cancels exactly on
+    axis; at a radial node of f(r, 0) the Laguerre ratio is set to 1 (the source u^N vanishes there anyway).
+    `r` broadcasts against `z_L`.
+    """
+    a = abs(l)
+    z_R = 0.5 * k_L * w0 ** 2
+    w_sq = w0 ** 2 * (1.0 + (z_L / z_R) ** 2)
+    ratio = (w0 ** 2 / w_sq) ** (0.5 * (a + 1)) * np.exp(-r ** 2 / w_sq + r ** 2 / w0 ** 2)
+    if p > 0:
+        L0 = generalized_laguerre(p, a, 2.0 * r ** 2 / w0 ** 2)
+        L0 = np.where(np.abs(L0) < 1e-12, np.nan, L0)
+        laguerre = generalized_laguerre(p, a, 2.0 * r ** 2 / w_sq) / L0
+        ratio = ratio * np.where(np.isnan(laguerre), 1.0, laguerre)
+    phase = 0.5 * k_L * r ** 2 * z_L / (z_L ** 2 + z_R ** 2) - (2 * p + a + 1) * np.arctan2(z_L, z_R)
+    return ratio * np.exp(1j * phase)
 
-        d_N(r) = int dxi g^N exp{i int_0^xi [k_ratio (1 + A(r) g^2) - N] dxi'} / int dxi g^N,
 
-    xi the laser phase at the electron, g(xi) the envelope amplitude, A(r) = <a^2> at the envelope's peak and
-    k_ratio = omega/omega_L the evaluated frequency. The drift along the laser stretches observer time by
-    dt_obs/dxi = (1 + A g^2)/omega_L (light-front momentum conserved), so the phase-locked N-th harmonic arrives
-    delayed by an amount that follows A(r): a radial phase (the dent) and, away from resonance, an amplitude loss.
-    O(A) Doppler corrections to the amplitude are left out. d_N -> 1 as A -> 0 at k_ratio = N.
+def dressing_factor(rr, N, k_ratio, A_r, envelope, theta=None, D=1.0, path=None):
+    """
+    Ponderomotive dressing factor d_N(r) (theory/work/future_dev/ponderomotive_lens.md; spec 17 for D != 1), head-on
+    geometry, weak field, cycle-averaged <a^2>:
+
+        d_N(r) = int dxi g^N exp{i Phi_N} / int dxi g^N,
+        Phi_N(xi) = int^xi { k_ratio [(1 - cos theta)/2 + (1 + cos theta)(1 + A(r) g^2)/(2 D^2)] - N } dxi',
+
+    xi the laser phase at the electron, g(xi) the envelope amplitude, A(r) = <a^2> at the envelope's peak,
+    k_ratio = omega/omega_L the evaluated frequency and D the Doppler factor (light-front momentum conserved:
+    dt_-/dxi = (1 + A)/(omega_L D^2), dt_+/dxi = 1/omega_L). The phase-locked N-th harmonic is delayed by an amount
+    that follows A(r): a radial phase (the dent) and, away from resonance, an amplitude loss. On axis this is the
+    D = 1 factor at k_ratio/D^2, so at fixed omega/omega_1,ref it does not depend on D. O(A) corrections to the
+    amplitude are left out. d_N -> 1 as A -> 0 at k_ratio = N D^2 (theta = 0).
+
+    theta None and path None: on axis, shape (len(rr),); bit-identical to the pre-spec-17 factor at D = 1.
+    Otherwise shape (len(rr), len(theta)) (theta None -> [0]). path: None or a dict with 'k_L' and 'mode_ratio'
+    (callable (r, z_L) -> f(r, z_L)/f(r, 0)): the laser mode along the electron's path through the focus (spec 17
+    §2.4), dz/dxi = [1 - (1 + A)/D^2]/(2 k_L), z = 0 at the envelope peak xi = 0; the integrand then carries
+    [f(r, z_L)/f(r, 0)]^N with z_L = -z, and A follows |f(r, z_L)|^2 (one predictor-corrector pass for z).
     """
     xi, g = envelope
     w_xi = np.full(len(xi), xi[1] - xi[0]); w_xi[[0, -1]] *= 0.5
     g_N = g ** N
-    d = np.empty(len(rr), dtype=complex)
+
+    def cumulative(rate):
+        return np.concatenate([np.zeros((len(rate), 1)),
+                               np.cumsum(0.5 * (rate[:, 1:] + rate[:, :-1]) * np.diff(xi), axis=1)], axis=1)
+
+    if theta is None and path is None:
+        k_eff = k_ratio / D ** 2
+        d = np.empty(len(rr), dtype=complex)
+        for start in range(0, len(rr), _DRESSING_CHUNK):
+            rate = k_eff * (1.0 + np.outer(A_r[start:start + _DRESSING_CHUNK], g ** 2)) - N
+            d[start:start + _DRESSING_CHUNK] = np.exp(1j * cumulative(rate)) @ (w_xi * g_N)
+        return d / np.sum(w_xi * g_N)
+
+    thetas = np.atleast_1d(0.0 if theta is None else theta).astype(float)
+    d = np.empty((len(rr), len(thetas)), dtype=complex)
+    if path is not None:
+        i_c = int(np.searchsorted(xi, 0.0))                  # xi[i_c - 1] < 0 <= xi[i_c]: interpolate z(0) = 0
+        frac = (0.0 - xi[i_c - 1]) / (xi[i_c] - xi[i_c - 1])
     for start in range(0, len(rr), _DRESSING_CHUNK):
-        rate = k_ratio * (1.0 + np.outer(A_r[start:start + _DRESSING_CHUNK], g ** 2)) - N
-        phase = np.concatenate([np.zeros((len(rate), 1)),
-                                np.cumsum(0.5 * (rate[:, 1:] + rate[:, :-1]) * np.diff(xi), axis=1)], axis=1)
-        d[start:start + _DRESSING_CHUNK] = np.exp(1j * phase) @ (w_xi * g_N)
+        sl = slice(start, start + _DRESSING_CHUNK)
+        A0 = np.outer(A_r[sl], g ** 2)
+        A = A0
+        weight = np.broadcast_to(w_xi * g_N, A0.shape).astype(complex)
+        if path is not None:
+            for _ in range(2):                               # z from A at the focus, then from A along that z
+                z = cumulative((1.0 - (1.0 + A) / D ** 2) / (2.0 * path['k_L']))
+                z = z - ((1.0 - frac) * z[:, [i_c - 1]] + frac * z[:, [i_c]])
+                ratio = path['mode_ratio'](rr[sl][:, None], -z)
+                A = A0 * np.abs(ratio) ** 2
+            weight = weight * ratio ** N
+        for j, th in enumerate(thetas):
+            c1, c2 = 0.5 * (1.0 - math.cos(th)), 0.5 * (1.0 + math.cos(th)) / D ** 2
+            rate = k_ratio * (c1 + c2 * (1.0 + A)) - N
+            d[sl, j] = np.sum(np.exp(1j * cumulative(rate)) * weight, axis=1)
     return d / np.sum(w_xi * g_N)
 
 
-def coherent_source_prediction(r, phi, s, k, N, l_target, m, laser_p, laser_w0, R_beam, dressing=None):
+def _interpolate_theta(fields, rho, s, thetas):
+    """fields (len(rho), len(thetas)) -> (len(rho),): linear in theta^2 at theta = arctan(rho/s)."""
+    t2, t2_j = np.arctan(rho / s) ** 2, np.asarray(thetas) ** 2
+    j = np.clip(np.searchsorted(t2_j, t2) - 1, 0, len(t2_j) - 2)
+    frac = np.clip((t2 - t2_j[j]) / (t2_j[j + 1] - t2_j[j]), 0.0, 1.0)
+    rows = np.arange(len(rho))
+    return (1.0 - frac) * fields[rows, j] + frac * fields[rows, j + 1]
+
+
+def coherent_source_prediction(r, phi, s, k, N, l_target, m, laser_p, laser_w0, R_beam, dressing=None,
+                               dressing_theta=None, electron_angle=True):
     """
-    Screen field of harmonic N from electrons at rest at the waist of an LG_p^m laser (m about lab +z), in the
-    weak-field limit (theory/implemented/07_lg_screen_decomposition.md, "Coherent-source prediction"): the coherent
-    source is the laser mode to the N-th power over the beam cylinder, u_{p,m}(r, 0)^N e^{iNm phi} for r < R_beam,
-    Fresnel-propagated to s, times each electron's own near-axis angular factor (r/s)^|dl| e^{i dl phi} that
-    takes the source's N m to the fitted component's l_target (dl = l_target - N m). No free parameter; only the
+    Screen field of harmonic N from a flat sheet crossing the waist of an LG_p^m laser (m about lab +z), in the
+    weak-field limit (theory/implemented/07_lg_screen_decomposition.md, "Coherent-source prediction"; spec 17): the
+    coherent source is the laser mode to the N-th power over the beam cylinder, u_{p,m}(r, 0)^N e^{iNm phi} for
+    r < R_beam, Fresnel-propagated to s, times each electron's own near-axis angular factor (r/s)^|dl| e^{i dl phi}
+    that takes the source's N m to the fitted component's l_target (dl = l_target - N m). No free parameter; only the
     overall complex scale is undetermined. `dressing`, if given, maps source radii to a complex factor on the
-    source (dressing_factor). Returns (field on the screen points, dl).
+    source (dressing_factor). With `dressing_theta` (screen angles theta_j from the sheet centre, increasing from 0),
+    dressing(rr) returns (len(rr), len(theta_j)): one source per angle, each Fresnel-propagated, and the field at
+    each screen radius interpolated linearly in theta^2 at theta = arctan(rho/s) (spec 17 §2.3; by linearity the
+    same as propagating the interpolated source). electron_angle (default, since 2026-12-02): the angular factor
+    with each electron's own direction to the screen point, [(rho e^{i sg phi} - r_e e^{i sg phi_e})/s]^|dl|
+    (sg = sign dl); False gives the earlier factor from the sheet centre, (r/s)^|dl| e^{i dl phi}. The two differ by
+    O(r_e/rho), which matters for N >= 2 at a few Z_* (spec 17, test C). Returns (field on the screen points, dl).
     """
     dl = l_target - N * m
     r_max = min(R_beam, _SOURCE_RMAX_W0 * laser_w0) if R_beam else _SOURCE_RMAX_W0 * laser_w0
@@ -285,10 +367,30 @@ def coherent_source_prediction(r, phi, s, k, N, l_target, m, laser_p, laser_w0, 
     cycles = (k * r_max * r.max() / s + 0.5 * k * r_max ** 2 / s) / (2.0 * np.pi)
     rr = np.linspace(0.0, r_max, max(_SOURCE_MIN_POINTS, int(_SOURCE_POINTS_PER_CYCLE * cycles)))
     source = lg_mode(laser_p, m, rr, 0.0, 0.0, laser_w0, k).real ** N       # phi = 0, s = 0: real
-    if dressing is not None:
-        source = source * dressing(rr)
     rho, index = np.unique(r, return_inverse=True)
-    radial = fresnel_propagate_radial(source, rr, N * m, rho, s, k)[index]
+    if electron_angle and dl != 0:
+        # Each electron's own direction: [(rho e^{i sg phi} - r_e e^{i sg phi_e})/s]^n, n = |dl|, sg = sign(dl),
+        # expanded binomially; term j is the source times r^j e^{i j sg phi_e}, propagated with L = N m + j sg.
+        n, sg = abs(dl), int(np.sign(dl))
+        if dressing is not None:
+            source = source[:, None] * dressing(rr) if dressing_theta is not None else source * dressing(rr)
+        total = 0.0
+        for j in range(n + 1):
+            L = N * m + j * sg
+            src_j = source * (rr ** j if source.ndim == 1 else (rr ** j)[:, None])
+            fields = fresnel_propagate_radial(src_j, rr, L, rho, s, k)
+            if fields.ndim == 2:
+                fields = _interpolate_theta(fields, rho, s, dressing_theta)
+            total = total + (math.comb(n, j) * (-1) ** j * fields[index] * np.exp(1j * L * phi)
+                             * (r * np.exp(1j * sg * phi)) ** (n - j))
+        return total / s ** n, dl
+    if dressing is not None and dressing_theta is not None:
+        fields = fresnel_propagate_radial(source[:, None] * dressing(rr), rr, N * m, rho, s, k)
+        radial = _interpolate_theta(fields, rho, s, dressing_theta)[index]
+    else:
+        if dressing is not None:
+            source = source * dressing(rr)
+        radial = fresnel_propagate_radial(source, rr, N * m, rho, s, k)[index]
     return radial * np.exp(1j * N * m * phi) * (r / s) ** abs(dl) * np.exp(1j * dl * phi), dl
 
 
@@ -413,17 +515,97 @@ def _check_screen_along_z(local_rotation, config_path):
                          "decomposition needs a screen transverse to lab z (same restriction as plot_observables).")
 
 
+def _predict(sm, target, weights, power, r, phi, s, k, N, l_target, m, lambda_L, angular=False, path=False):
+    """
+    Coherent-source prediction of one helicity component (spec 17): bare (laser mode^N), with the dressing factor
+    d_N (on axis, D from the run), with its phase only and its magnitude only, and optionally with the screen-angle
+    term (angular, §2.3) and the laser mode along the path (path, §2.4). Fidelities against `target`; d_N at r = 0,
+    at w0 and at the mode's peak radius r_pk.
+    """
+    pred, dl = coherent_source_prediction(r, phi, s, k, N, l_target, m, sm['p'], sm['w0'], sm['R_beam'])
+    r_contained = _radius_containing(_PREDICTION_CONTAINED, weights * np.abs(pred) ** 2, r)
+    out = {'fidelity': prediction_fidelity(pred, target, weights), 'dl': dl, 'r_contained': r_contained,
+           'outside': power[r > r_contained].sum() / power.sum(), 'D': sm['D']}
+    # A(r) = <a^2> = a0^2 |f(r)|^2/2 from the C++'s own LG normalization.
+    k_ratio = k * lambda_L / (2.0 * np.pi)
+
+    def A_of(rr):
+        return 0.5 * sm['a0'] ** 2 * laser_intensity_profile(rr, sm['p'], sm['l'], sm['w0'])
+
+    def dressing(rr):
+        return dressing_factor(rr, N, k_ratio, A_of(rr), sm['envelope'], D=sm['D'])
+
+    def fid(**kwargs):
+        p_, _ = coherent_source_prediction(r, phi, s, k, N, l_target, m, sm['p'], sm['w0'], sm['R_beam'], **kwargs)
+        return prediction_fidelity(p_, target, weights)
+
+    def unit(z):
+        return np.where(np.abs(z) > 0.0, z / np.where(np.abs(z) > 0.0, np.abs(z), 1.0), 1.0)
+
+    grid = np.linspace(0.0, 4.0 * sm['w0'], 4001)
+    r_pk = grid[np.argmax(laser_intensity_profile(grid, sm['p'], sm['l'], sm['w0']))]
+    d_check = dressing(np.array([0.0, sm['w0'], r_pk]))
+    out['dressed'] = {
+        'fidelity': fid(dressing=dressing), 'phase_only': fid(dressing=lambda rr: unit(dressing(rr))),
+        'abs_only': fid(dressing=lambda rr: np.abs(dressing(rr))), 'k_eff': k_ratio / sm['D'] ** 2,
+        'abs_d0': abs(d_check[0]), 'phase_w0': np.angle(d_check[1] / d_check[0]),
+        'abs_ratio_w0': abs(d_check[1] / d_check[0]), 'r_pk': r_pk, 'abs_d_pk': abs(d_check[2]),
+        'phase_pk': np.angle(d_check[2] / d_check[0]) if r_pk > 0.0 else 0.0}
+    # The earlier angular factor from the sheet centre, for comparison (pre-2026-12-02 default).
+    out['fidelity_centred'] = fid(electron_angle=False)
+    out['dressed']['fidelity_centred'] = fid(dressing=dressing, electron_angle=False)
+    thetas = None
+    if angular:
+        theta_max = math.atan(r.max() / s)
+        thetas = np.sqrt(np.linspace(0.0, theta_max ** 2, _ANGULAR_THETA_POINTS))
+        out['angular'] = {'fidelity': fid(dressing=lambda rr: dressing_factor(
+            rr, N, k_ratio, A_of(rr), sm['envelope'], theta=thetas, D=sm['D']), dressing_theta=thetas),
+            'n_theta': len(thetas), 'theta_max': theta_max}
+    if path:
+        if sm['path_ok'] is not True:
+            out['path'] = sm['path_ok']
+        else:
+            k_L = 2.0 * np.pi / lambda_L
+            spec = {'k_L': k_L, 'mode_ratio': lambda rr, z_L: laser_mode_ratio(rr, z_L, sm['p'], sm['l'], sm['w0'], k_L)}
+            path_dressing = lambda rr: dressing_factor(rr, N, k_ratio, A_of(rr), sm['envelope'], D=sm['D'],
+                                                       path=spec)[:, 0]
+            out['path'] = {'fidelity': fid(dressing=path_dressing),
+                           'fidelity_centred': fid(dressing=path_dressing, electron_angle=False)}
+            d_p = dressing_factor(np.array([0.0, r_pk]), N, k_ratio, A_of(np.array([0.0, r_pk])), sm['envelope'],
+                                  D=sm['D'], path=spec)[:, 0]
+            out['path'].update(abs_d0=abs(d_p[0]), abs_d_pk=abs(d_p[1]),
+                               phase_pk=np.angle(d_p[1] / d_p[0]) if r_pk > 0.0 else 0.0)
+            if angular:
+                out['path']['fidelity_with_angular'] = fid(dressing=lambda rr: dressing_factor(
+                    rr, N, k_ratio, A_of(rr), sm['envelope'], theta=thetas, D=sm['D'], path=spec),
+                    dressing_theta=thetas)
+    return out
+
+
 def _source_model(run_dir, config_path):
     """
     Laser and beam parameters for coherent_source_prediction, or a string saying why it doesn't apply: it needs an
-    LG laser and electrons at rest (average_px/py/pz = 0). The beam radius is the one run_log.txt records (it may
-    come from the LG table, beam_cylinder_radius < 0); None if absent, and the source is then capped at
-    _SOURCE_RMAX_W0 laser waists.
+    LG laser and either electrons at rest (average_px/py/pz = 0) or the head-on geometry of scaled_parameters.py
+    (laser along -z, beam along +z, screen normal +z; spec 17), whose D it uses. The beam radius is the one
+    run_log.txt records (it may come from the LG table, beam_cylinder_radius < 0); None if absent, and the source is
+    then capped at _SOURCE_RMAX_W0 laser waists. 'path_ok' is True or the reason why the mode-along-path option
+    (spec 17 §2.4) does not apply.
     """
     if read_config_value('laser_type', config_path)[0] != 'laguerre_gauss':
         return "needs laser_type laguerre_gauss"
-    if any(float(read_config_value(f'average_p{axis}', config_path)[0]) != 0.0 for axis in 'xyz'):
-        return "electrons not at rest (average_p != 0): not implemented"
+    at_rest = all(float(read_config_value(f'average_p{axis}', config_path)[0]) == 0.0 for axis in 'xyz')
+    D = 1.0
+    if not at_rest:
+        sp = scaled_parameters(run_dir)
+        if not sp.head_on or sp.D is None:
+            return "moving electrons outside the head-on geometry (laser -z, beam +z, screen +z): not implemented"
+        D = sp.D
+    try:
+        laser_delay = float(read_config_value('laser_delay', config_path)[0])
+    except ValueError:                                       # runs before spec 14
+        laser_delay = None
+    path_ok = (True if at_rest or laser_delay == 0.0 else
+               f"laser_delay = {laser_delay}: the collision is not at the focus (spec 14), path option not derived")
     R_beam = None
     with open(os.path.join(run_dir, 'run_log.txt')) as run_log:
         for line in run_log:
@@ -441,7 +623,8 @@ def _source_model(run_dir, config_path):
     return {'p': int(read_config_value('laser_lg_p', config_path)[0]),
             'l': int(read_config_value('laser_lg_l', config_path)[0]),
             'w0': read_length('laser_lg_w0', config_path, 'a.u.'), 'R_beam': R_beam,
-            'a0': float(read_config_value('laser_a0', config_path)[0]), 'envelope': (xi, g)}
+            'a0': float(read_config_value('laser_a0', config_path)[0]), 'envelope': (xi, g), 'D': D,
+            'path_ok': path_ok if flat == 0.0 else "flat-top envelope: path option needs a pure Gaussian"}
 
 
 def _parse_w0_values(w0_spec, unit, config_path):
@@ -466,13 +649,15 @@ def _parse_z0_values(z0_spec, unit, config_path):
 
 def decompose_run(field_filepath, components, harmonic=None, l_override=None, p_min=0, p_max=3, w0_spec=None,
                   w0_unit='lambda', n_w0=_N_W0_DEFAULT, scan_z0=False, z0_spec=None, z0_unit='lambda',
-                  n_z0=_N_Z0_DEFAULT):
+                  n_z0=_N_Z0_DEFAULT, prediction_only=False, angular=False, path=False):
     """
     Fits every selected component at every (selected) frequency for every trial w0 and, with scan_z0 (or an
     explicit z0_spec), every trial waist position z0 of the basis (s -> s - z0; default z0 = 0, the origin).
     Returns (table, summary, context): `table` one row per (i_omega, component, w0, z0); `summary` one row per
     (i_omega, component) with the reported (w0, z0) (_choose_w0), the smallest-eps one, and the helicity/azimuthal
-    diagnostics; `context` the run-level parameters.
+    diagnostics; `context` the run-level parameters. The coherent-source prediction (_predict, spec 17) runs for
+    plus/minus when it applies; prediction_only skips the LG fits (summary 'fit' None, table empty); angular and
+    path add the spec 17 §2.3 / §2.4 variants.
     """
     run_dir = os.path.dirname(field_filepath)
     is_incident = os.path.basename(field_filepath) == "incident_field.dat"
@@ -562,6 +747,13 @@ def decompose_run(field_filepath, components, harmonic=None, l_override=None, p_
             summary_rows.append(summary)
             if not np.sum(power) > 0.0:
                 continue                   # e.g. the opposite helicity of the incident beam: nothing to fit
+            if isinstance(source_model, str):
+                summary['prediction'] = source_model                 # why it doesn't apply
+            elif source_model is not None and name in ('plus', 'minus') and len(l_values) == 1 and s > 0.0:
+                summary['prediction'] = _predict(source_model, target, weights, power, r, phi, s, k, N, l_values[0],
+                                                 m, lambda_L, angular=angular, path=path)
+            if prediction_only:
+                continue
 
             if w0_spec:
                 w0_list = _parse_w0_values(w0_spec, w0_unit, config_path)
@@ -617,35 +809,48 @@ def decompose_run(field_filepath, components, harmonic=None, l_override=None, p_
             if radial_weights is not None and name in ('plus', 'minus'):
                 l_fft, fractions = azimuthal_spectrum(target.reshape(grid_shape), radial_weights)
                 summary['azimuthal'] = (phi_orientation * l_fft, fractions)
-            if isinstance(source_model, str):
-                summary['prediction'] = source_model                 # why it doesn't apply
-            elif source_model is not None and name in ('plus', 'minus') and len(l_values) == 1 and s > 0.0:
-                pred, dl = coherent_source_prediction(r, phi, s, k, N, l_values[0], m, source_model['p'],
-                                                      source_model['w0'], source_model['R_beam'])
-                pred_power = weights * np.abs(pred) ** 2
-                r_contained = _radius_containing(_PREDICTION_CONTAINED, pred_power, r)
-                summary['prediction'] = {'fidelity': prediction_fidelity(pred, target, weights), 'dl': dl,
-                                         'r_contained': r_contained,
-                                         'outside': power[r > r_contained].sum() / power.sum()}
-                # Same with the ponderomotive dressing factor (theory/work/future_dev/ponderomotive_lens.md): A(r) =
-                # <a^2> = a0^2 |f(r)|^2/2 from the C++'s own LG normalization.
-                k_ratio = k * lambda_L / (2.0 * np.pi)
-                sm = source_model
-
-                def dressing(rr, sm=sm, N=N, k_ratio=k_ratio):
-                    A_r = 0.5 * sm['a0'] ** 2 * laser_intensity_profile(rr, sm['p'], sm['l'], sm['w0'])
-                    return dressing_factor(rr, N, k_ratio, A_r, sm['envelope'])
-
-                pred_d, _ = coherent_source_prediction(r, phi, s, k, N, l_values[0], m, sm['p'], sm['w0'],
-                                                       sm['R_beam'], dressing=dressing)
-                d_check = dressing(np.array([0.0, sm['w0']]))
-                summary['prediction']['dressed'] = {
-                    'fidelity': prediction_fidelity(pred_d, target, weights), 'abs_d0': abs(d_check[0]),
-                    'phase_w0': np.angle(d_check[1] / d_check[0]), 'abs_ratio_w0': abs(d_check[1] / d_check[0])}
 
     context = {'run_dir': run_dir, 'config_path': config_path, 'is_incident': is_incident, 'm': m,
                'sigma': sigma, 's': s, 'lambda_L': lambda_L, 'detector_type': detector_type}
     return pd.DataFrame(table_rows), summary_rows, context
+
+
+def _prediction_lines(prediction, lambda_L):
+    """Run-log lines of one component's coherent-source prediction (_predict)."""
+    if prediction is None:
+        return []
+    if isinstance(prediction, str):
+        return [f"    coherent-source prediction: {prediction}"]
+    lines = [f"    coherent-source prediction (weak field; laser mode^N, each electron's angular factor "
+             f"[(rho - r_e)/s]^{abs(prediction['dl'])}, "
+             f"D = {prediction['D']:.6g}): fidelity = {prediction['fidelity']:.4f}, measured power outside its "
+             f"{100 * _PREDICTION_CONTAINED:g}% radius ({prediction['r_contained'] / lambda_L:.4g} lambda_L) = "
+             f"{prediction['outside']:.4g}"]
+    dressed = prediction.get('dressed')
+    if dressed is not None:
+        lines.append(f"    with the dressing factor d_N(r) (spec 17; k_ratio/D^2 = {dressed['k_eff']:.6g}): fidelity = "
+                     f"{dressed['fidelity']:.4f}, phase only {dressed['phase_only']:.4f}, magnitude only "
+                     f"{dressed['abs_only']:.4f}; |d_N(0)| = {dressed['abs_d0']:.4f}, d_N(w0)/d_N(0) = "
+                     f"{dressed['abs_ratio_w0']:.4f} e^{{{dressed['phase_w0']:+.4f}i}}, |d_N(r_pk)| = "
+                     f"{dressed['abs_d_pk']:.4f}, arg d_N(r_pk)/d_N(0) = {dressed['phase_pk']:+.4f} "
+                     f"(r_pk = {dressed['r_pk'] / lambda_L:.4g} lambda_L); with the angular factor from the sheet "
+                     f"centre instead (pre-2026-12-02): bare {prediction['fidelity_centred']:.4f}, with d_N "
+                     f"{dressed['fidelity_centred']:.4f}")
+    angular = prediction.get('angular')
+    if angular is not None:
+        lines.append(f"    with the screen-angle term (spec 17 §2.3, {angular['n_theta']} angles to "
+                     f"{angular['theta_max']:.4g} rad): fidelity = {angular['fidelity']:.6f}")
+    path = prediction.get('path')
+    if isinstance(path, str):
+        lines.append(f"    mode along the path (spec 17 §2.4): {path}")
+    elif path is not None:
+        extra = f", angular factor from the sheet centre {path['fidelity_centred']:.6f}"
+        if 'fidelity_with_angular' in path:
+            extra += f", with the screen-angle term too {path['fidelity_with_angular']:.6f}"
+        lines.append(f"    with the laser mode along the path (spec 17 §2.4): fidelity = {path['fidelity']:.6f}{extra}; "
+                     f"|d_N(0)| = {path['abs_d0']:.4f}, |d_N(r_pk)| = {path['abs_d_pk']:.4f}, arg d_N(r_pk)/d_N(0) = "
+                     f"{path['phase_pk']:+.4f}")
+    return lines
 
 
 def _summary_lines(summary_rows, context, table_name):
@@ -676,7 +881,11 @@ def _summary_lines(summary_rows, context, table_name):
         lines.append(f"  i_omega {row['i_omega']} (omega/omega_1 = {row['omega']:.6f}, N = {row['N']}), component "
                      f"{row['component']}, J = {row['J']}, helicity power fraction = {row['helicity_fraction']:.4g}")
         if fit is None:
-            lines.append("    zero power in this component: not fitted")
+            if row.get('prediction') is not None:
+                lines += _prediction_lines(row['prediction'], lambda_L)
+                lines.append("    LG fit skipped (--prediction-only)")
+            else:
+                lines.append("    zero power in this component: not fitted")
             continue
         dominant = int(np.argmax(np.abs(fit['proj'])))
         p_dom, l_dom = row['modes'][dominant]
@@ -729,19 +938,7 @@ def _summary_lines(summary_rows, context, table_name):
             at_expected = fractions[l_fft == expected].sum() if expected is not None else np.nan
             lines.append(f"    azimuthal power: l = {expected}: {at_expected:.4g}; largest: "
                          + ', '.join(f"l={l_fft[i]}: {fractions[i]:.4g}" for i in top))
-        prediction = row.get('prediction')
-        if isinstance(prediction, str):
-            lines.append(f"    coherent-source prediction: {prediction}")
-        elif prediction is not None:
-            lines.append(f"    coherent-source prediction (rest, weak field; laser mode^N, angular factor "
-                         f"theta^{abs(prediction['dl'])}): fidelity = {prediction['fidelity']:.4f}, measured power "
-                         f"outside its {100 * _PREDICTION_CONTAINED:g}% radius "
-                         f"({prediction['r_contained'] / lambda_L:.4g} lambda_L) = {prediction['outside']:.4g}")
-            dressed = prediction.get('dressed')
-            if dressed is not None:
-                lines.append(f"    with the ponderomotive dressing factor d_N(r) (theory/work/future_dev/"
-                             f"ponderomotive_lens.md): fidelity = {dressed['fidelity']:.4f}; |d_N(0)| = {dressed['abs_d0']:.4f}, "
-                             f"d_N(w0)/d_N(0) = {dressed['abs_ratio_w0']:.4f} e^{{{dressed['phase_w0']:+.4f}i}}")
+        lines += _prediction_lines(row.get('prediction'), lambda_L)
         norm_sq = np.sum(np.abs(fit['coeffs']) ** 2)
         for (p, l), c, a in zip(row['modes'], fit['coeffs'], fit['proj']):
             lines.append(f"    p={p:2d} l={l:+3d}  a = {a.real:+.6e} {a.imag:+.6e}i  |a|^2/sum A|E|^2 = "
@@ -882,22 +1079,25 @@ def run(field_filepath, args):
     table, summary_rows, context = decompose_run(
         field_filepath, args.component, harmonic=args.harmonic, l_override=args.l, p_min=args.p_min,
         p_max=args.p_max, w0_spec=args.w0, w0_unit=args.w0_unit, n_w0=args.n_w0, scan_z0=args.scan_z0,
-        z0_spec=args.z0, z0_unit=args.z0_unit, n_z0=args.n_z0)
-    if table.empty:
+        z0_spec=args.z0, z0_unit=args.z0_unit, n_z0=args.n_z0, prediction_only=args.prediction_only,
+        angular=args.angular, path=args.path)
+    if not summary_rows:
         print("Nothing to fit (no frequency matched --harmonic?).")
         return
 
     suffix = "_incident" if context['is_incident'] else ""
     table_path = os.path.join(context['run_dir'], f"lg_decomposition{suffix}.dat")
-    table.to_csv(table_path, sep=' ', index=False, float_format='%.10e')
-    print(f"Wrote the full scan to {table_path}")
+    if not table.empty:
+        table.to_csv(table_path, sep=' ', index=False, float_format='%.10e')
+        print(f"Wrote the full scan to {table_path}")
 
     lines = _summary_lines(summary_rows, context, os.path.basename(table_path))
     print(_RUN_LOG_HEADER + ":")
     print('\n'.join(lines))
     header = _RUN_LOG_HEADER + (" -- incident beam" if context['is_incident'] else "")
     _write_run_log_section(context['run_dir'], header, lines)
-    _plot(table, summary_rows, context)
+    if not table.empty:
+        _plot(table, summary_rows, context)
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -1046,6 +1246,30 @@ def self_test():
     pred, dl = coherent_source_prediction(r, phi, s, k, 1, -2, -2, 1, w0, None)
     check("N = 1 prediction of LG_1^-2: 1 - fidelity", 1.0 - prediction_fidelity(pred, lg_mode(1, -2, r, phi, s, w0, k),
                                                                                 A), 1e-9)
+    # Spec 17: the dressing factor for D != 1 and its options.
+    print("6. Dressing factor for a moving sheet (spec 17):")
+    xi = np.linspace(-6.0 * 2 * np.pi * 8, 6.0 * 2 * np.pi * 8, 4000)
+    envelope = (xi, np.exp(-xi ** 2 / (2 * np.pi * 8) ** 2))
+    rr = np.linspace(0.0, 2.0, 7)
+    A_r = 0.02 * np.exp(-2.0 * rr ** 2)
+    for D in (1.0, 7.6, 27.0):
+        d0 = dressing_factor(rr, 2, 2 * D ** 2, np.zeros_like(rr), envelope, D=D)
+        check(f"D = {D:g}: A = 0, k_ratio = N D^2 -> |d_N - 1|", np.abs(d0 - 1.0).max(), 1e-12)
+        d_D = dressing_factor(rr, 2, 2.01 * D ** 2, A_r, envelope, D=D)
+        d_1 = dressing_factor(rr, 2, 2.01, A_r, envelope)
+        check(f"D = {D:g}: d_N(D, k) - d_N(1, k/D^2)", np.abs(d_D - d_1).max(), 1e-12)
+        d_th = dressing_factor(rr, 2, 2.01 * D ** 2, A_r, envelope, theta=[0.0, 1e-3], D=D)
+        check(f"D = {D:g}: theta = 0 column of the angular form - on-axis form", np.abs(d_th[:, 0] - d_D).max(), 1e-12)
+    k_L, w0_L = 2.0 * np.pi, 10.0
+    for p_, l_ in ((0, 2), (2, 2), (0, 0)):
+        r_t = np.linspace(0.0, 3.0 * w0_L, 31)
+        ratio0 = laser_mode_ratio(r_t, 0.0, p_, l_, w0_L, k_L)
+        check(f"LG({p_},{l_}): mode ratio at z_L = 0 - 1", np.abs(ratio0 - 1.0).max(), 1e-12)
+        z_t = 0.3 * 0.5 * k_L * w0_L ** 2
+        r_t = np.array([0.37, 1.3]) * w0_L
+        direct = lg_mode(p_, l_, r_t, 0.0, z_t, w0_L, k_L) / lg_mode(p_, l_, r_t, 0.0, 0.0, w0_L, k_L)
+        check(f"LG({p_},{l_}): mode ratio at z_L = 0.3 z_R vs lg_mode ratio", np.abs(
+            laser_mode_ratio(r_t, z_t, p_, l_, w0_L, k_L) - direct).max(), 1e-12)
     print("SELF-TEST " + ("PASSED" if ok else "FAILED"))
     return ok
 
@@ -1068,6 +1292,12 @@ def main():
     parser.add_argument('--z0', help="comma-separated basis waist positions along propagation (implies a z0 scan)")
     parser.add_argument('--z0-unit', default='lambda', help="unit of --z0: lambda (laser), w0 (laser waist), a.u.")
     parser.add_argument('--n-z0', type=int, default=_N_Z0_DEFAULT, help="points in the default z0 scan (odd)")
+    parser.add_argument('--prediction-only', action='store_true',
+                        help="only the coherent-source prediction (spec 17): skip the LG fits and plots")
+    parser.add_argument('--angular', action='store_true',
+                        help="also the prediction with the screen-angle term of the dressing (spec 17 §2.3)")
+    parser.add_argument('--path', action='store_true',
+                        help="also the prediction with the laser mode along the electron's path (spec 17 §2.4)")
     parser.add_argument('--self-test', action='store_true', help="run the synthetic checks and exit")
     args = parser.parse_args()
 

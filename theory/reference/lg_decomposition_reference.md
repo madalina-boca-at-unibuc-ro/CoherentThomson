@@ -207,19 +207,34 @@ FFT of each ring over its `N_phi − 1` unique angles, rings weighted by their a
 independent of the radial fit. Prints the fraction at the expected `l` and the three largest. It confirms `l` and
 shows how much power no fixed-`l` fit can reach.
 
-### 4.7 Coherent-source prediction (LG laser, electrons at rest)
+### 4.7 Coherent-source prediction (LG laser; electrons at rest or a head-on moving sheet)
 
 A parameter-free model of the emitted component: the laser mode at its waist to the `N`-th power over the beam
 cylinder (`r < R_beam` from `run_log.txt`, or `8 w0` if absent), Fresnel-propagated to the screen, times each
-electron's near-axis angular factor `(r/s)^{|Δl|} e^{iΔlφ}` (`Δl = l − Nm`). Reported:
+electron's near-axis angular factor `[(ρ e^{iσ'φ} − r_e e^{iσ'φ_e})/s]^{|Δl|}` (`Δl = l − Nm`, σ' = sign Δl; each
+electron's own direction to the screen point, expanded binomially; default since 2026-12-02). The earlier factor
+from the sheet centre, `(r/s)^{|Δl|} e^{iΔlφ}`, is still reported (`_centred`): it differs by O(r_e/ρ) and limited
+N ≥ 2 at a few Z_* (LG (2, 2) N = 2 at Z/Z_* = 2.81: 0.92 against 0.999). Reported:
 
 - **fidelity** `|⟨E_pred|E⟩|²/(‖E_pred‖²‖E‖²)`: the share of the field explained with only an overall complex scale
   free;
-- the measured power outside the radius that holds 99.9% of the prediction's power.
+- the measured power outside the radius that holds 99.9% of the prediction's power;
+- the same fidelity with the **ponderomotive dressing factor** `d_N(r)` on the source (spec 17,
+  `theory/work/future_dev/ponderomotive_lens.md`), with its phase only and with its magnitude only, and `d_N` at
+  `r = 0`, `w0` and the mode's peak radius `r_pk`. The phase rate is `ω/(ω_L D²)(1 + A) − N` on axis, with D from
+  `scaled_parameters.py`; at fixed `ω/ω_1,ref` the on-axis `d_N` does not depend on D;
+- `--angular`: the screen-angle term of the rate (`(1 − cos θ)/2 + (1 + cos θ)(1 + A)/(2D²)`), with `d_N(r; θ_j)` on
+  17 angles linear in θ² to the screen edge and the field interpolated in θ² per screen radius;
+- `--path`: the laser mode along the electron's path through the focus (`dz/dξ = [1 − (1 + A)/D²]/(2k_L)`, z = 0
+  at the envelope peak; Gouy, curvature and `w(z)` of `f(r, z_L)` with `z_L = −z`). Refused for a flat-top envelope
+  or `laser_delay ≠ 0` with moving electrons; its sign is fixed by `checks/dressing_moving/` (spec 17 test B);
+- `--prediction-only` skips the LG fits and plots (the run-log section then holds only the predictions).
 
-Skipped (with the reason) unless `laser_type = laguerre_gauss` and `average_px = average_py = average_pz = 0`.
-Not modelled: ponderomotive dressing, the incoherent speckle, a moving beam. For harmonics `N ≥ 2` of a structured
-laser this, not the LG fit, is the relevant test: those harmonics are generally not single LG modes.
+Applies when `laser_type = laguerre_gauss` and either `average_p = 0` or the head-on geometry of
+`scaled_parameters.py` (laser along −z, beam along +z, screen normal +z); otherwise the reason is printed. Not
+modelled: amplitude corrections of order A, the laser's longitudinal field in the single-electron pattern (order
+ε/(D_rθ) for N ≥ 2 near the axis), the transverse ponderomotive push, the incoherent speckle. For harmonics `N ≥ 2`
+of a structured laser this, not the LG fit, is the relevant test: those harmonics are generally not single LG modes.
 
 ## 5. Outputs
 
