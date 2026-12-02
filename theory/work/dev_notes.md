@@ -356,3 +356,15 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
 - `reports/2026_thomson_paper/figures/fig_lg_content.py`: Fig. `fig:lg_content` (three N = 2 cases, (w0, z0)
   share map + a_p in the complex plane with the spec 17 model overlaid). Model coefficients match to
   |Δa_p| ≤ 4.6e-3 (LG (0, 2) a0 = 0.1: 1.5e-3; LG (2, 2) a0 = 0.1: 4.6e-3; LG (0, 2) a0 = 0.25: 3.2e-3).
+
+## 2026-12-02: IV.E lens curve from the d_N model (`prelim/fig_lg/lens_curve.py`)
+
+- N = 1 LG content of the model field (spec 17, d_N + path) vs a0^2 N_c = 0.05–8, LG (0, 2) and (2, 2), N_c = 30
+  and 8, at the model's spectral peak, radial LG scan (p <= 8). Table `analysis/lens_curve.{csv,md}`, preview
+  `analysis/lens_curve_preview.png`. No solver runs.
+- Validation on the 4 simulated N = 1 points: peak frequency to 1e-4, z0/Z_* to <= 0.025 (sim grid 0.05), w to
+  <= 0.02 w0, share to <= 0.006.
+- LG (0, 2): z0/Z_* grows ~linearly (0.1 at a0^2 N_c = 0.4, 0.25 at 1, 0.5 at 2.9), then drops when the best mode
+  switches p = 0 -> 1 -> 2 -> 3 (a0^2 N_c >= 4); the maximum ~0.5–0.55 is the thin-lens z_R/2. Share falls 0.99 ->
+  0.85 (1.9) -> 0.70 (2.9) -> 0.44 (8). LG (2, 2): z0 <= 0.25, share falls more slowly to 0.53. N_c = 30 and 8 agree
+  at fixed a0^2 N_c to <= 0.05 in z0 and ~0.01 in share: the lens scales with a0^2 N_c.
