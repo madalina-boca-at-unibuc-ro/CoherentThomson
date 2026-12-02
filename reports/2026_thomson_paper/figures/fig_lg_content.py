@@ -156,7 +156,7 @@ def draw_column(fig, ax_map, ax_c, case, d):
     ax_map.text(0.97, 0.03, rf'$p={d["p"][best]}$: ${np.abs(d["a_sim"][best]) ** 2:.2f}$',
                 transform=ax_map.transAxes, va='bottom', ha='right', bbox=LABEL_BOX)
     ax_map.set_xlabel(r'$z_0/Z_*$', labelpad=1)
-    ax_map.set_ylabel(r'$w_0/w_{0,L}$', labelpad=1)
+    ax_map.set_ylabel(r'$w/w_0$', labelpad=1)
 
     t = np.linspace(0, 2 * np.pi, 200)
     ax_c.plot(np.cos(t), np.sin(t), color='0.8', lw=0.5)
