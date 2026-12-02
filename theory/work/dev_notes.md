@@ -341,7 +341,7 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   whose sign is confirmed; N = 2 off axis limited by the longitudinal-field term (~1/θ²).
 - Test C (fig_lg, `analysis/lens_table.md`): with d_N + path + own direction, all 12 maps ≥ 0.9998 (N = 1 with d_N
   alone ≥ 0.9968; N = 2 needed the own-direction factor: LG (2, 2) a0 = 0.1 0.92 → 0.9999).
-- Not committed. Open: test D (a0 = 1, 800 nm twins, angular term); whether electron_angle becomes the default.
+- Committed as 65b40ed. Open: test D (a0 = 1, 800 nm twins, angular term); whether electron_angle becomes the default.
 - Later the same day: own-direction angular factor made the default (user's decision); `_centred` variants keep the
   old factor. Test A rerun: centred = old numbers; default at rest E_- N = 2 0.9986 → 0.9993 (a0 = 0.1). Lens table
   regenerated (d_N + path: all 12 maps ≥ 0.9998).
