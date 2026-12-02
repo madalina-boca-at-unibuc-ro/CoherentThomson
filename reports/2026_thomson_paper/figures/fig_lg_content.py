@@ -58,7 +58,7 @@ N = 2
 P_MAX, N_W0, N_Z0, Z0_SPAN = 8, 25, 61, 1.5     # as analyse_lg.py (lg_table.md)
 COL_SIZE = (2.3, 4.15)                           # inches: three columns across a 7 in double column
 MAP_FLOOR = 0.0                                  # share colour scale [MAP_FLOOR, 1]
-LABEL_MIN = 5e-3                                 # p labels only for shares above this
+P_COLORS = plt.get_cmap('tab10')                 # one colour per radial index p (same in every column)
 LABEL_BOX = dict(boxstyle='round,pad=0.15', fc='w', ec='none', alpha=0.85)
 plt.rcParams.update({'font.size': 7, 'axes.labelsize': 7, 'xtick.labelsize': 6, 'ytick.labelsize': 6,
                      'legend.fontsize': 6, 'mathtext.fontset': 'cm', 'axes.linewidth': 0.6})
@@ -162,12 +162,10 @@ def draw_column(fig, ax_map, ax_c, case, d):
     ax_c.plot(np.cos(t), np.sin(t), color='0.8', lw=0.5)
     ax_c.axhline(0, color='0.85', lw=0.4)
     ax_c.axvline(0, color='0.85', lw=0.4)
-    ax_c.plot(d['a_pred'].real, d['a_pred'].imag, 'o', mfc='none', mec='tab:red', ms=5.5, mew=0.8,
-              label=r'$d_N$ model')
-    ax_c.plot(d['a_sim'].real, d['a_sim'].imag, 'o', color='k', ms=2.6, label='simulation')
-    for p, a in zip(d['p'], d['a_sim']):
-        if abs(a) ** 2 > LABEL_MIN:
-            ax_c.annotate(str(p), (a.real, a.imag), xytext=(3, 2), textcoords='offset points', fontsize=6)
+    for p, a_m, a_s in zip(d['p'], d['a_pred'], d['a_sim']):
+        color = P_COLORS(int(p))
+        ax_c.plot(a_m.real, a_m.imag, 'o', mfc='none', mec=color, ms=5.5, mew=0.9)
+        ax_c.plot(a_s.real, a_s.imag, 'o', color=color, ms=2.4)
     lim = 1.08
     ax_c.set_xlim(-lim, lim)
     ax_c.set_ylim(-lim, lim)
@@ -183,6 +181,20 @@ def draw_column(fig, ax_map, ax_c, case, d):
     return mesh
 
 
+def add_legend(ax_c, index, d):
+    """First column: the colour of each p; second column: filled = simulation, open = d_N model."""
+    from matplotlib.lines import Line2D
+    if index == 0:
+        handles = [Line2D([], [], ls='none', marker='o', color=P_COLORS(int(p)), ms=3.2) for p in d['p']]
+        ax_c.legend(handles, [rf'$p={int(p)}$' for p in d['p']], loc='lower center', ncol=3, frameon=False,
+                    handletextpad=0.1, columnspacing=0.6, borderaxespad=0.15, labelspacing=0.2)
+    elif index == 1:
+        handles = [Line2D([], [], ls='none', marker='o', color='0.3', ms=2.4),
+                   Line2D([], [], ls='none', marker='o', mfc='none', mec='0.3', ms=5.5, mew=0.9)]
+        ax_c.legend(handles, ['simulation', r'$d_N$ model'], loc='lower left', frameon=False, handletextpad=0.3,
+                    borderaxespad=0.2)
+
+
 def column_figure(case, d):
     fig = plt.figure(figsize=COL_SIZE)
     W, H = COL_SIZE
@@ -190,8 +202,7 @@ def column_figure(case, d):
     ax_map = fig.add_axes([0.45 / W, (H - 0.12 - 0.9 * side) / H, side / W, 0.9 * side / H])
     ax_c = fig.add_axes([0.45 / W, 0.30 / H, side / W, side / H])
     draw_column(fig, ax_map, ax_c, case, d)
-    if case == list(CASES)[0]:
-        ax_c.legend(loc='lower left', frameon=False, handletextpad=0.3, borderaxespad=0.2)
+    add_legend(ax_c, list(CASES).index(case), d)
     path = os.path.join(OUT, f'fig_lg_content_{case}.pdf')
     fig.savefig(path, dpi=300)
     plt.close(fig)
@@ -200,11 +211,12 @@ def column_figure(case, d):
 
 def colorbar_figure():
     fig = plt.figure(figsize=(0.45, COL_SIZE[1]))
-    cax = fig.add_axes([0.1, (COL_SIZE[1] - 0.12 - 0.9 * (COL_SIZE[0] - 0.55)) / COL_SIZE[1], 0.25,
+    cax = fig.add_axes([0.04, (COL_SIZE[1] - 0.12 - 0.9 * (COL_SIZE[0] - 0.55)) / COL_SIZE[1], 0.2,
                         0.9 * (COL_SIZE[0] - 0.55) / COL_SIZE[1]])
     cb = fig.colorbar(plt.cm.ScalarMappable(norm=Normalize(MAP_FLOOR, 1.0), cmap='viridis'), cax=cax,
                       ticks=[0, 0.5, 1])
-    cb.set_label('largest share', labelpad=2)
+    cb.set_label('largest share', labelpad=1, fontsize=6)
+    cb.ax.tick_params(labelsize=6, pad=1.5)
     path = os.path.join(OUT, 'fig_lg_content_colorbar.pdf')
     fig.savefig(path)
     plt.close(fig)
@@ -232,8 +244,7 @@ def main():
             ax_map = fig.add_axes([x0 / W, (H - 0.12 - 0.9 * side) / H, side / W, 0.9 * side / H])
             ax_c = fig.add_axes([x0 / W, 0.30 / H, side / W, side / H])
             mesh = draw_column(fig, ax_map, ax_c, case, data[case])
-            if i == 0:
-                ax_c.legend(loc='lower left', frameon=False, handletextpad=0.3, borderaxespad=0.2)
+            add_legend(ax_c, list(CASES).index(case), data[case])
         cax = fig.add_axes([(W - 0.35) / W, (H - 0.12 - 0.9 * side) / H, 0.1 / W, 0.9 * side / H])
         fig.colorbar(mesh, cax=cax, ticks=[0, 0.5, 1])
         fig.savefig(args.preview, dpi=200)
