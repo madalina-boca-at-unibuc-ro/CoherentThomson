@@ -8,13 +8,18 @@ manuscript (TeX/sections/04-flat_sheet.tex). Each row, at the frequency of the s
   (right)  radial profiles per unit theta/theta_* of the normal energy flux P_z (normalized to its screen integral)
            and of the spin and orbital angular-momentum fluxes Sigma_zz, Lambda_zz times omega, normalized by the
            same energy integral, so that their areas are the spin and orbital AM per photon (hbar = 1).
-The 800 nm twins agree with these maps to <= 2.6% (L2; checks/maps_twin_compare.py) and are not drawn.
+With --twin, the same rows for the matched 800 nm runs (Supplemental Fig. S-maps), with the 10 um profiles overlaid
+wide grey. With --table, the per-photon spin and orbital AM of both wavelengths, the power fraction in E_+, and the
+relative L2 difference of the unit-norm E_- maps of the two wavelengths (area-weighted, overall phase fitted out; the
+two screens are the same grid in scaled units), as a LaTeX fragment (Supplemental Table S-am).
 
 Data: the 10 um runs of reports/2026_thomson_paper/prelim/fig_maps/ (latest run of each id under
 ~/output/paper_2026/prelim/fig_maps/<id>/).
 
-Usage: python3 fig_maps.py [case ...] [--preview PNG]   (default: both cases; --preview also writes the rows stacked)
-Output: ~/Dropbox/pub/ms/2026-Thomson/TeX/figures/fig_maps_<case>.pdf
+Usage: python3 fig_maps.py [case ...] [--twin] [--table] [--preview PNG]
+       (default: both cases; --preview also writes the rows stacked)
+Output: ~/Dropbox/pub/ms/2026-Thomson/TeX/figures/fig_maps_<case>.pdf, fig_maps_800nm_<case>.pdf (--twin);
+        ~/Dropbox/pub/ms/2026-Thomson/TeX/tables/tab_app_am.tex (--table)
 """
 import glob
 import os
@@ -41,12 +46,14 @@ from utils.scaled_parameters import scaled_parameters  # noqa: E402
 
 RUNS = os.path.expanduser('~/output/paper_2026/prelim/fig_maps')
 OUT = os.path.expanduser('~/Dropbox/pub/ms/2026-Thomson/TeX/figures')
+TABLE_OUT = os.path.expanduser('~/Dropbox/pub/ms/2026-Thomson/TeX/tables/tab_app_am.tex')
 
 # case -> (run id, harmonic N, predicted l = N(m + sigma) - sigma with m = -2, sigma = -1)
 CASES = {
     'N1': ('10um_a0_1p0_Nc8_N1', 1, -2),
     'N2': ('10um_a0_1p0_Nc8_N2', 2, -5),
 }
+TWIN = {'N1': '800nm_a0_1p0_Nc8_N1', 'N2': '800nm_a0_1p0_Nc8_N2'}   # matched 800 nm runs (gamma = 3.884)
 ROW_SIZE = (7.0, 2.2)           # inches: one row of three panels across a double column
 # Row layout in inches (row_axes): margins, colorbar width and gaps; the maps are square, as high as the row allows.
 ROW_BOTTOM, ROW_TOP, LEFT, RIGHT = 0.2, 0.17, 0.27, 0.12
@@ -86,7 +93,7 @@ def load(run_id):
     omega_au = omega_ratio * _read_fundamental_frequency_au(run)
     k = omega_au / C_LIGHT
     Ex, Ey, _ = _get_E_total(data)
-    _, E_minus = helicity_components(Ex, Ey)
+    E_plus, E_minus = helicity_components(Ex, Ey)
     E_minus = E_minus * np.exp(-1j * k * (np.sqrt(s ** 2 + x ** 2 + y ** 2) - s))
     shape = (N_R, N_phi)
     X, Y = x.reshape(shape) / (s * theta_star), y.reshape(shape) / (s * theta_star)
@@ -99,6 +106,9 @@ def load(run_id):
     obs, _, _ = compute_observables(field)
     obs = obs.sort_values('i_screen')
     w = get_screen_area_weights_au('circular', cfg).reshape(shape)
+    E_unit = E_minus.reshape(shape) / np.sqrt(np.sum(w * np.abs(E_minus.reshape(shape)) ** 2))
+    f_plus = float(np.sum(w * np.abs(E_plus.reshape(shape)) ** 2) /
+                   np.sum(w * (np.abs(E_plus.reshape(shape)) ** 2 + np.abs(E_minus.reshape(shape)) ** 2)))
     ring = {q: (w * obs[q].to_numpy().reshape(shape)).sum(axis=1) for q in ('dPz', 'dSigmazz', 'dLambdazz')}
     r = np.hypot(x, y).reshape(shape)[:, 0]
     w_r2 = 2.0 * w.sum(axis=1) / (2.0 * np.pi)              # trapezoid weights in r^2
@@ -110,12 +120,13 @@ def load(run_id):
                 L=omega_au * ring['dLambdazz'] / P_tot / dt,
                 S_int=omega_au * ring['dSigmazz'].sum() / P_tot,
                 L_int=omega_au * ring['dLambdazz'].sum() / P_tot)
-    return dict(run=run, X=X, Y=Y, E=E / np.abs(E).max(), omega=omega_ratio, prof=prof)
+    return dict(run=run, X=X, Y=Y, E=E / np.abs(E).max(), omega=omega_ratio, prof=prof, E_unit=E_unit, w=w,
+                t_grid=r / (s * theta_star), f_plus=f_plus)
 
 
-def draw_row(fig, axes, case, cbar=True):
+def draw_row(fig, axes, case, cbar=True, twin=False):
     run_id, N, l_pred = CASES[case]
-    d = load(run_id)
+    d = load(TWIN[case] if twin else run_id)
     ax_re, ax_ph, ax_pr = axes[:3]
     lim = (-THETA_MAX, THETA_MAX)
 
@@ -144,6 +155,11 @@ def draw_row(fig, axes, case, cbar=True):
 
     p = d['prof']
     ax_pr.axhline(0, color='0.6', lw=0.4)
+    if twin:   # the 10 um profiles of Fig. maps, for comparison
+        q = load(run_id)['prof']
+        for key in ('P', 'S', 'L'):
+            ax_pr.plot(q['t'], q[key], color='0.75', lw=2.6, zorder=0, solid_capstyle='butt',
+                       label=r'$10\,\mu$m' if key == 'P' else None)
     ax_pr.plot(p['t'], p['P'], color='k', lw=0.8, label=r'$\bar P_z$ (1)')
     ax_pr.plot(p['t'], p['S'], color='tab:blue', lw=0.8, ls=(0, (3, 1.5)),
                label=rf'$\omega\bar\Sigma_{{zz}}$ (${p["S_int"]:.3f}$)')
@@ -190,24 +206,65 @@ def row_axes(fig, y0):
     return [ax[0], ax[2], ax[4], ax[1], ax[3]]
 
 
-def row_figure(case):
+def row_figure(case, twin=False):
     fig = plt.figure(figsize=ROW_SIZE)
     axes = row_axes(fig, 0.0)
-    draw_row(fig, axes, case)
+    draw_row(fig, axes, case, twin=twin)
     os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, f'fig_maps_{case}.pdf')
+    path = os.path.join(OUT, f'fig_maps_800nm_{case}.pdf' if twin else f'fig_maps_{case}.pdf')
     fig.savefig(path, dpi=300)
     plt.close(fig)
     print(path)
 
 
-def preview(cases, path):
+def preview(cases, path, twin=False):
     fig = plt.figure(figsize=(ROW_SIZE[0], ROW_SIZE[1] * len(cases)))
     for i, case in enumerate(cases):
-        draw_row(fig, row_axes(fig, ROW_SIZE[1] * (len(cases) - 1 - i)), case)
+        draw_row(fig, row_axes(fig, ROW_SIZE[1] * (len(cases) - 1 - i)), case, twin=twin)
     fig.savefig(path, dpi=200)
     plt.close(fig)
     print(path)
+
+
+def sci(x):
+    m, e = f'{x:.1e}'.split('e')
+    return rf'${m}\times10^{{{int(e)}}}$'
+
+
+def table(cases):
+    """Supplemental table: S, L per photon, E_+ fraction (both wavelengths) and the twin map difference."""
+    lines = [r'% Generated by CoherentThomson/reports/2026_thomson_paper/figures/fig_maps.py --table; do not edit.',
+             r'\begin{tabular}{llcccccc}', r'\hline\hline',
+             r'$\lambda_L$ & $N$ & $\omega/\omega_1$ & $S$ & $L$ & $l$ & $f_+$ & $\Delta$\\', r'\hline']
+    rows = {}
+    for case in cases:
+        run_id, N, l_pred = CASES[case]
+        a, b = load(run_id), load(TWIN[case])
+        if a['E_unit'].shape != b['E_unit'].shape or not np.allclose(a['t_grid'], b['t_grid'], rtol=1e-3):
+            raise ValueError(f'{case}: the two screens are not the same scaled grid')
+        # Same grid in scaled units: the a.u. area weights differ by a constant factor c, so in the 10 um weights
+        # the unit-norm 800 nm map is sqrt(c) E_unit.
+        Eb = b['E_unit'] * np.sqrt(np.sum(b['w']) / np.sum(a['w']))
+        overlap = np.sum(a['w'] * np.conj(a['E_unit']) * Eb)
+        diff = np.sqrt(np.sum(a['w'] * np.abs(a['E_unit'] - np.exp(-1j * np.angle(overlap)) * Eb) ** 2))
+        rows[case] = (N, l_pred, a, b, diff)
+        print(f'{case}: Delta = {diff:.4f}, 1 - |overlap| = {1 - abs(overlap):.2e}')
+    for label, k in ((r'$10\,\mu$m', 2), (r'$800$\,nm', 3)):
+        for i, case in enumerate(cases):
+            N, l_pred, a, b, diff = rows[case]
+            d, p = (a, b)[k - 2], (a, b)[k - 2]['prof']
+            lam = label if i == 0 else ''
+            delta = f'{100 * diff:.1f}\\%' if k == 3 else '--'
+            lines.append(f'{lam} & {N} & {d["omega"]:.4f} & ${p["S_int"]:.5f}$ & ${p["L_int"]:.5f}$ & ${l_pred}$ & '
+                         f'{sci(d["f_plus"])} & {delta}\\\\')
+        if k == 2:
+            lines.append(r'\hline')
+    lines += [r'\hline\hline', r'\end{tabular}']
+    os.makedirs(os.path.dirname(TABLE_OUT), exist_ok=True)
+    with open(TABLE_OUT, 'w') as f:
+        f.write('\n'.join(lines) + '\n')
+    print('\n'.join(lines))
+    print(TABLE_OUT)
 
 
 if __name__ == '__main__':
@@ -217,8 +274,14 @@ if __name__ == '__main__':
         i = args.index('--preview')
         preview_path = args[i + 1]
         del args[i:i + 2]
+    twin = '--twin' in args
+    do_table = '--table' in args
+    args = [a for a in args if a not in ('--twin', '--table')]
     cases = args or list(CASES)
-    for case in cases:
-        row_figure(case)
-    if preview_path:
-        preview(cases, preview_path)
+    if do_table:
+        table(cases)
+    else:
+        for case in cases:
+            row_figure(case, twin=twin)
+        if preview_path:
+            preview(cases, preview_path, twin=twin)
