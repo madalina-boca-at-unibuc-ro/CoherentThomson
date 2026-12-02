@@ -345,3 +345,8 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
 - Later the same day: own-direction angular factor made the default (user's decision); `_centred` variants keep the
   old factor. Test A rerun: centred = old numbers; default at rest E_- N = 2 0.9986 → 0.9993 (a0 = 0.1). Lens table
   regenerated (d_N + path: all 12 maps ≥ 0.9998).
+- Test D (`reports/2026_thomson_paper/figures/checks/maps_lens_twin.py`, a0 = 1 fig_maps, both twins): d_N explains
+  99.0% (N = 1) and 99.5% (N = 2) of the strong-lens maps (bare 25%, 0.2%); the N = 2 twin difference is the
+  imaging-frequency difference through d_N. Found and fixed: `--angular` referenced the θ-dependent free-flight
+  phase to the start of the ξ grid instead of the collision (spurious phase per screen angle at D ≠ 1); lens table
+  regenerated (angular columns change ≤ 2e-4).

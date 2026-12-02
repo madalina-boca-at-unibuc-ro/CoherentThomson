@@ -289,7 +289,9 @@ def dressing_factor(rr, N, k_ratio, A_r, envelope, theta=None, D=1.0, path=None)
     D = 1 factor at k_ratio/D^2, so at fixed omega/omega_1,ref it does not depend on D. O(A) corrections to the
     amplitude are left out. d_N -> 1 as A -> 0 at k_ratio = N D^2 (theta = 0).
 
-    theta None and path None: on axis, shape (len(rr),); bit-identical to the pre-spec-17 factor at D = 1.
+    theta None and path None: on axis, shape (len(rr),); bit-identical to the pre-spec-17 factor at D = 1 (its phase
+    origin is xi[0], a global constant). With theta, the A-independent (free-flight) part of Phi is referenced to the
+    collision, xi = 0, the envelope peak: that needs laser_delay = 0 for moving electrons (_source_model 'path_ok').
     Otherwise shape (len(rr), len(theta)) (theta None -> [0]). path: None or a dict with 'k_L' and 'mode_ratio'
     (callable (r, z_L) -> f(r, z_L)/f(r, 0)): the laser mode along the electron's path through the focus (spec 17
     §2.4), dz/dxi = [1 - (1 + A)/D^2]/(2 k_L), z = 0 at the envelope peak xi = 0; the integrand then carries
@@ -331,7 +333,11 @@ def dressing_factor(rr, N, k_ratio, A_r, envelope, theta=None, D=1.0, path=None)
         for j, th in enumerate(thetas):
             c1, c2 = 0.5 * (1.0 - math.cos(th)), 0.5 * (1.0 + math.cos(th)) / D ** 2
             rate = k_ratio * (c1 + c2 * (1.0 + A)) - N
-            d[sl, j] = np.sum(np.exp(1j * cumulative(rate)) * weight, axis=1)
+            # The A-independent part of the rate is the free-flight phase, zero at the collision (xi = 0: the
+            # sheet crosses the origin, the reference of the Fresnel propagation); cumulative() starts at xi[0].
+            # It depends on theta unless D = 1, so its origin matters here, not in the on-axis branch.
+            free = (k_ratio * (c1 + c2) - N) * xi[0]
+            d[sl, j] = np.sum(np.exp(1j * (cumulative(rate) + free)) * weight, axis=1)
     return d / np.sum(w_xi * g_N)
 
 
@@ -555,7 +561,9 @@ def _predict(sm, target, weights, power, r, phi, s, k, N, l_target, m, lambda_L,
     out['fidelity_centred'] = fid(electron_angle=False)
     out['dressed']['fidelity_centred'] = fid(dressing=dressing, electron_angle=False)
     thetas = None
-    if angular:
+    if angular and sm['path_ok'] is not True and sm['D'] != 1.0:
+        out['angular'] = sm['path_ok']
+    elif angular:
         theta_max = math.atan(r.max() / s)
         thetas = np.sqrt(np.linspace(0.0, theta_max ** 2, _ANGULAR_THETA_POINTS))
         out['angular'] = {'fidelity': fid(dressing=lambda rr: dressing_factor(
@@ -575,7 +583,7 @@ def _predict(sm, target, weights, power, r, phi, s, k, N, l_target, m, lambda_L,
                                   D=sm['D'], path=spec)[:, 0]
             out['path'].update(abs_d0=abs(d_p[0]), abs_d_pk=abs(d_p[1]),
                                phase_pk=np.angle(d_p[1] / d_p[0]) if r_pk > 0.0 else 0.0)
-            if angular:
+            if isinstance(out.get('angular'), dict):
                 out['path']['fidelity_with_angular'] = fid(dressing=lambda rr: dressing_factor(
                     rr, N, k_ratio, A_of(rr), sm['envelope'], theta=thetas, D=sm['D'], path=spec),
                     dressing_theta=thetas)
@@ -605,7 +613,7 @@ def _source_model(run_dir, config_path):
     except ValueError:                                       # runs before spec 14
         laser_delay = None
     path_ok = (True if at_rest or laser_delay == 0.0 else
-               f"laser_delay = {laser_delay}: the collision is not at the focus (spec 14), path option not derived")
+               f"laser_delay = {laser_delay}: the collision is not at the focus (spec 14), path and angular options not derived")
     R_beam = None
     with open(os.path.join(run_dir, 'run_log.txt')) as run_log:
         for line in run_log:
@@ -837,7 +845,9 @@ def _prediction_lines(prediction, lambda_L):
                      f"centre instead (pre-2026-12-02): bare {prediction['fidelity_centred']:.4f}, with d_N "
                      f"{dressed['fidelity_centred']:.4f}")
     angular = prediction.get('angular')
-    if angular is not None:
+    if isinstance(angular, str):
+        lines.append(f"    screen-angle term (spec 17 §2.3): {angular}")
+    elif angular is not None:
         lines.append(f"    with the screen-angle term (spec 17 §2.3, {angular['n_theta']} angles to "
                      f"{angular['theta_max']:.4g} rad): fidelity = {angular['fidelity']:.6f}")
     path = prediction.get('path')
@@ -1259,7 +1269,10 @@ def self_test():
         d_1 = dressing_factor(rr, 2, 2.01, A_r, envelope)
         check(f"D = {D:g}: d_N(D, k) - d_N(1, k/D^2)", np.abs(d_D - d_1).max(), 1e-12)
         d_th = dressing_factor(rr, 2, 2.01 * D ** 2, A_r, envelope, theta=[0.0, 1e-3], D=D)
-        check(f"D = {D:g}: theta = 0 column of the angular form - on-axis form", np.abs(d_th[:, 0] - d_D).max(), 1e-12)
+        # Same up to the free-flight phase, which the angular form references to xi = 0 instead of xi[0].
+        free0 = np.exp(1j * (2.01 * D ** 2 / D ** 2 - 2) * xi[0])
+        check(f"D = {D:g}: theta = 0 column of the angular form - on-axis form x e^(i free0)",
+              np.abs(d_th[:, 0] - d_D * free0).max(), 1e-11)
     k_L, w0_L = 2.0 * np.pi, 10.0
     for p_, l_ in ((0, 2), (2, 2), (0, 0)):
         r_t = np.linspace(0.0, 3.0 * w0_L, 31)
