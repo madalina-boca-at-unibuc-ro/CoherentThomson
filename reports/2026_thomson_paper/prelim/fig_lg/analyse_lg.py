@@ -3,7 +3,7 @@
 Sec. IV.D/E table from the fig_lg map runs: per (mode, a0, N) the angular momentum per photon, helicity and l purity, and the LG content of E_- from a (w0, z0) scan with a wider p basis than run_all.sh's default
 (lg_decomposition.decompose_run, called directly: the run folders and their run_log.txt are not touched).
 
-  python3 analyse_lg.py [--p-max 8] [--n-w0 25] [--n-z0 61] [--z0-span 1.5] [--root ~/output/paper_2026/prelim/fig_lg] [ids ...]
+  python3 analyse_lg.py [--p-max 8] [--n-w0 25] [--n-z0 61] [--z0-span 1.5] [--root ~/Dropbox/work/output/paper_2026/prelim/fig_lg] [ids ...]
   python3 analyse_lg.py --fixed-from analysis/lg_table.csv --out-name zscan_fixed <ids incl. _Z2, _Z4, _R2048>
 
   python3 analyse_lg.py --lens [--root ...] [ids ...]       # spec 17: lens fidelity table, analysis/lens_table.{csv,md}
@@ -152,7 +152,7 @@ def to_markdown(frame):
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('ids', nargs='*', default=DEFAULT_IDS)
-    parser.add_argument('--root', default=os.path.expanduser('~/output/paper_2026/prelim/fig_lg'))
+    parser.add_argument('--root', default=os.path.expanduser('~/Dropbox/work/output/paper_2026/prelim/fig_lg'))
     parser.add_argument('--out-name', default='lg_table', help='analysis/<name>.{csv,md} (default lg_table)')
     parser.add_argument('--p-max', type=int, default=8)
     parser.add_argument('--n-w0', type=int, default=25)

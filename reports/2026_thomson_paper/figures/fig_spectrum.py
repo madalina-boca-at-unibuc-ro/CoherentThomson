@@ -10,7 +10,7 @@ the text, not plotted). The right part is the angular integral of the left (same
 A separate PDF holds the shared colorbar.
 
 Data: the line-spectrum runs of reports/2026_thomson_paper/prelim/fig_spectrum/ (latest run of each id under
-~/output/paper_2026/prelim/fig_spectrum/<id>/).
+~/Dropbox/work/output/paper_2026/prelim/fig_spectrum/<id>/).
 
 Usage: python3 fig_spectrum.py [case ...]      (default: the main-text cases; see CASES)
 Output: ~/Dropbox/pub/ms/2026-Thomson/TeX/figures/fig_spectrum_<case>.pdf and fig_spectrum_colorbar.pdf
@@ -33,7 +33,7 @@ sys.argv, _ARGS = sys.argv[:1], sys.argv[1:]   # the py_scripts modules read sys
 import plot_spectrum_map as psm  # noqa: E402
 from utils.scaled_parameters import scaled_parameters  # noqa: E402
 
-RUNS = os.path.expanduser('~/output/paper_2026/prelim/fig_spectrum')
+RUNS = os.path.expanduser('~/Dropbox/work/output/paper_2026/prelim/fig_spectrum')
 OUT = os.path.expanduser('~/Dropbox/pub/ms/2026-Thomson/TeX/figures')
 
 # case -> (label, run-id suffix); the 10 um and 800 nm ids are '10um_' + suffix and '800nm_' + suffix. The label is

@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..'))
 BASE = os.path.join(REPO, 'config', 'reference', 'spectrum_line_lattice_2d.cfg')
 OUT = os.path.join(HERE, 'configs')
-OUTPUT_ROOT = 'output/paper_2026/prelim/fig_spectrum'
+OUTPUT_ROOT = 'Dropbox/work/output/paper_2026/prelim/fig_spectrum'
 
 W0_OVER_LAMBDA = 10.0
 CUTOFF = 6

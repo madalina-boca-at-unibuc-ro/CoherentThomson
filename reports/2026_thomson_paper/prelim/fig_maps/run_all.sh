@@ -28,7 +28,7 @@ done
 
 PY="${PYTHON:-python3}"
 for id in $IDS; do
-  run="$(ls -d "$HOME/output/paper_2026/prelim/fig_maps/$id"/*/ 2>/dev/null | sort | tail -1)"
+  run="$(ls -d "$HOME/Dropbox/work/output/paper_2026/prelim/fig_maps/$id"/*/ 2>/dev/null | sort | tail -1)"
   [ -n "$run" ] && [ -f "$run/radiation_field.dat" ] || continue
   echo "=== post-process $id: $run  $(date)"
   "$PY" py_scripts/utils/scaled_parameters.py "$run" --write-log || echo "scaled_parameters failed: $id"

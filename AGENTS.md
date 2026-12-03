@@ -102,7 +102,8 @@ only through `beam_stack_sheets` or the spacing). `config/` holds:
 Elsewhere:
 - `reports/2026_thomson_paper/`: the paper (`~/Dropbox/pub/ms/2026-Thomson`, its `AI_NOTES.md`): `prelim/<figure>/`
   generated configs (`make_configs.py`, never edited by hand) and `run_all.sh`, runs in
-  `~/output/paper_2026/prelim/<figure>/<id>/`; `figures/fig_<name>.py` write one PDF per case into the manuscript's
+  `~/Dropbox/work/output/paper_2026/prelim/<figure>/<id>/` (the paper's only copy, in Dropbox until acceptance; `~/output`
+  stays outside Dropbox for other work); `figures/fig_<name>.py` write one PDF per case into the manuscript's
   `TeX/figures/` (`fig_lens`, `fig_lg_content`, `fig_maps`, `fig_spectrum`, `table_lg_content`; their checks in
   `figures/checks/`).
 - `reports/<name>/`: a report with every experiment that fed it (configs, batch and comparison scripts). Frozen configs

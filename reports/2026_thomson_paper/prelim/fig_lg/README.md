@@ -38,7 +38,7 @@ Lattice: 1 λ, and 0.5 λ for the a0 = 0.25 N = 2 lines (grating replica beyond 
 
 `make_configs.py` writes `configs/<id>.cfg` from `config/reference/spectrum_line_lattice_2d.cfg` (the IV.B base;
 a line config differs from the matching `../fig_spectrum` one only in a0, p and the window). Don't edit the configs by
-hand. `require_clean_build true`: commit before building. Outputs: `~/output/paper_2026/prelim/fig_lg/<id>/<timestamp>/`.
+hand. `require_clean_build true`: commit before building. Outputs: `~/Dropbox/work/output/paper_2026/prelim/fig_lg/<id>/<timestamp>/`.
 
 **Note:** the earlier test `../fig_maps/10um_a0_0p1_LG02` (LG (0, 2), a0 = 0.1, N_c = 30, same screen) has the
 **opposite** laser helicity (`laser_zeta_2_im -1`): it is the anti-aligned case, not a repeat of

@@ -5,7 +5,7 @@ Both screens are the same grid in units of w0 (circular, equal-area, Z/Z_* = 2.8
 (theta/theta_*, phi) in both runs. For each harmonic: E_- = (E_x + i E_y)/sqrt(2) (dominant helicity), times
 exp(-i k (R - Z)) with each run's own k (spherical carrier removed), normalized, global phase fitted out. Reports
 the mismatch 1 - |<a,b>| / (|a||b|) and the relative L2 difference, also inside theta < 4, 8 theta_*.
-Usage: python3 maps_twin_compare.py   (reads ~/output/paper_2026/prelim/fig_maps/)
+Usage: python3 maps_twin_compare.py   (reads ~/Dropbox/work/output/paper_2026/prelim/fig_maps/)
 """
 import glob
 import os
@@ -13,7 +13,7 @@ import re
 
 import numpy as np
 
-RUNS = os.path.expanduser('~/output/paper_2026/prelim/fig_maps')
+RUNS = os.path.expanduser('~/Dropbox/work/output/paper_2026/prelim/fig_maps')
 C = 137.035999084
 
 

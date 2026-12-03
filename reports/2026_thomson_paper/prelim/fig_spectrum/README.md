@@ -21,7 +21,7 @@ screen-integrated spectrum) before the wording. Decided 2026-11-26.
 
 `make_configs.py` writes `configs/<id>.cfg` from `config/reference/spectrum_line_lattice_2d.cfg`. Don't edit the
 configs by hand: change the script and regenerate. Outputs go to
-`~/output/paper_2026/prelim/fig_spectrum/<id>/<timestamp>/`.
+`~/Dropbox/work/output/paper_2026/prelim/fig_spectrum/<id>/<timestamp>/`.
 `require_clean_build true`: commit before building.
 
 Post-processing: `python3 py_scripts/radiation/plot_spectrum_map.py <run_folder>` (add `--linear` and

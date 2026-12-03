@@ -72,7 +72,7 @@ def decimate(run, out_run, f):
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('ids', nargs='*', default=DEFAULT_IDS)
-    parser.add_argument('--root', default=os.path.expanduser('~/output/paper_2026/prelim/fig_lg'))
+    parser.add_argument('--root', default=os.path.expanduser('~/Dropbox/work/output/paper_2026/prelim/fig_lg'))
     parser.add_argument('--out', default=os.path.expanduser('~/output_tests/fig_lg_decimation'))
     parser.add_argument('--factors', type=int, nargs='+', default=[2, 4])
     args = parser.parse_args(argv)

@@ -17,7 +17,7 @@ Decided 2026-11-26: a0 = 1, N_c = 8, LG (0, 2), circular polarization, N = 1 and
   Field buffers ~19 MB per thread.
 
 `make_configs.py` writes `configs/<id>.cfg`; don't edit those by hand. `require_clean_build true` (inherited):
-commit before building. Outputs: `~/output/paper_2026/prelim/fig_maps/<id>/<timestamp>/`. `run_all.sh` (header) builds
+commit before building. Outputs: `~/Dropbox/work/output/paper_2026/prelim/fig_maps/<id>/<timestamp>/`. `run_all.sh` (header) builds
 on the node, runs all four, then post-processes each run: `scaled_parameters.py --write-log`, `plot_observables.py`,
 `plot_field_carrier_removed.py total|plus|minus`, `lg_decomposition.py`.
 

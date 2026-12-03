@@ -29,7 +29,7 @@ done
 
 PY="${PYTHON:-python3}"
 for id in $IDS; do
-  run="$(ls -d "$HOME/output/paper_2026/prelim/fig_spectrum/$id"/*/ 2>/dev/null | sort | tail -1)"
+  run="$(ls -d "$HOME/Dropbox/work/output/paper_2026/prelim/fig_spectrum/$id"/*/ 2>/dev/null | sort | tail -1)"
   [ -n "$run" ] && [ -f "$run/radiation_field.dat" ] || continue
   echo "=== plot $id: $run"
   "$PY" py_scripts/radiation/plot_spectrum_map.py "$run" || echo "plot failed: $id"

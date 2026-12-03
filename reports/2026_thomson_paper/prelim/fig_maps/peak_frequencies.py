@@ -5,7 +5,7 @@ For each case: the largest maximum of the screen-integrated photon spectrum dN/d
 over the three grid points around it), and, at that frequency, how the flux d^2N/domega dOmega is spread in theta/theta_*
 (fraction beyond 8, 12, 16, 20 theta_*) to size the 2D screen.
 
-Usage: python3 peak_frequencies.py   (reads ~/output/paper_2026/prelim/fig_spectrum/)
+Usage: python3 peak_frequencies.py   (reads ~/Dropbox/work/output/paper_2026/prelim/fig_spectrum/)
 """
 import os
 import sys

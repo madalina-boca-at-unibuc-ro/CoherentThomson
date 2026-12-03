@@ -375,3 +375,13 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   [--path]` (spec 17, reference §4.7) in the plotting commands; the paper figure scripts named.
 - README.md: `plot_spectrum_map.py`, the helicity form of `plot_field.py`, the `<plus|minus>`/`--local-basis` options
   of `plot_field_carrier_removed.py`, and the line-spectrum reference config added.
+
+## 2026-12-03: paper runs archived in Dropbox
+
+- The paper runs (12 GB) now live only in `~/Dropbox/work/output/paper_2026/` (moved from the transfer copy
+  `~/Dropbox/tr/output/`), kept until the paper is accepted; `~/output` stays outside Dropbox for other codes.
+- `output/paper_2026` → `Dropbox/work/output/paper_2026` in every `reports/2026_thomson_paper/` script, `run_all.sh`,
+  `make_configs.py`, README and config (73 files); re-running the three `make_configs.py` reproduces the configs
+  exactly. Specs and older log entries keep the old path as history.
+- Before the move, `~/output/paper_2026` (Legion) was checked file by file against the Dropbox copy: identical except
+  two `fig_spectrum` 800 nm `run_log.txt`, where Dropbox has the later "Spectrum map" section.

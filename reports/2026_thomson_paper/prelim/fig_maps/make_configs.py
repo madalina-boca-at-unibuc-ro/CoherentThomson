@@ -22,7 +22,7 @@ import re
 HERE = os.path.dirname(os.path.abspath(__file__))
 SPECTRUM_CONFIGS = os.path.join(HERE, '..', 'fig_spectrum', 'configs')
 OUT = os.path.join(HERE, 'configs')
-OUTPUT_ROOT = 'output/paper_2026/prelim/fig_maps'
+OUTPUT_ROOT = 'Dropbox/work/output/paper_2026/prelim/fig_maps'
 
 W0_OVER_LAMBDA = 10.0
 THETA_MAX = 16.0            # screen radius in theta_*

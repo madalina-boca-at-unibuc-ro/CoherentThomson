@@ -16,7 +16,7 @@ spread over p without a lens); LG_0^2, a0 = 0.25 (the ponderomotive lens spreads
 LG-content table (prelim/fig_lg/analysis/lg_table.md).
 
 Data: the stage-2 peak maps of reports/2026_thomson_paper/prelim/fig_lg/ (latest run of each id under --root,
-default ~/output/paper_2026/prelim/fig_lg). The (w0, z0) scan takes a few minutes per case; it is cached in
+default ~/Dropbox/work/output/paper_2026/prelim/fig_lg). The (w0, z0) scan takes a few minutes per case; it is cached in
 <root>/_cache_fig_lg_content/ (--recompute to redo it). The run folders are not touched.
 
 Usage: python3 fig_lg_content.py [case ...] [--root DIR] [--recompute] [--preview PNG]
@@ -226,7 +226,7 @@ def colorbar_figure():
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('cases', nargs='*', default=list(CASES))
-    parser.add_argument('--root', default=os.path.expanduser('~/output/paper_2026/prelim/fig_lg'))
+    parser.add_argument('--root', default=os.path.expanduser('~/Dropbox/work/output/paper_2026/prelim/fig_lg'))
     parser.add_argument('--recompute', action='store_true')
     parser.add_argument('--preview', metavar='PNG')
     args = parser.parse_args(_ARGS)

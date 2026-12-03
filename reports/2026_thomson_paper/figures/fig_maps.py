@@ -14,7 +14,7 @@ relative L2 difference of the unit-norm E_- maps of the two wavelengths (area-we
 two screens are the same grid in scaled units), as a LaTeX fragment (Supplemental Table S-am).
 
 Data: the 10 um runs of reports/2026_thomson_paper/prelim/fig_maps/ (latest run of each id under
-~/output/paper_2026/prelim/fig_maps/<id>/).
+~/Dropbox/work/output/paper_2026/prelim/fig_maps/<id>/).
 
 Usage: python3 fig_maps.py [case ...] [--twin] [--table] [--preview PNG]
        (default: both cases; --preview also writes the rows stacked)
@@ -44,7 +44,7 @@ from plot_observables import (compute_observables, get_screen_area_weights_au,  
 from lg_decomposition import _get_E_total, screen_lab_xy  # noqa: E402
 from utils.scaled_parameters import scaled_parameters  # noqa: E402
 
-RUNS = os.path.expanduser('~/output/paper_2026/prelim/fig_maps')
+RUNS = os.path.expanduser('~/Dropbox/work/output/paper_2026/prelim/fig_maps')
 OUT = os.path.expanduser('~/Dropbox/pub/ms/2026-Thomson/TeX/figures')
 TABLE_OUT = os.path.expanduser('~/Dropbox/pub/ms/2026-Thomson/TeX/tables/tab_app_am.tex')
 

@@ -7,7 +7,7 @@ bare, d_N, d_N + screen-angle term, d_N + path, d_N + path + angle. Fidelity of 
 maps_twin_compare.py does for the maps: carrier e^{-ik(R - Z)} removed, normalized, global phase fitted, relative L2
 difference 10 um vs 800 nm within 4 / 8 / all theta_*, for the maps and for each prediction.
 
-Usage: python3 maps_lens_twin.py [--root ~/output/paper_2026/prelim/fig_maps]
+Usage: python3 maps_lens_twin.py [--root ~/Dropbox/work/output/paper_2026/prelim/fig_maps]
 """
 import argparse
 import glob
@@ -89,7 +89,7 @@ def rel_l2(a, b, w):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--root', default=os.path.expanduser('~/output/paper_2026/prelim/fig_maps'))
+    parser.add_argument('--root', default=os.path.expanduser('~/Dropbox/work/output/paper_2026/prelim/fig_maps'))
     args = parser.parse_args()
     lines = []
     for N in (1, 2):
