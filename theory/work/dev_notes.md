@@ -374,4 +374,4 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
 - AGENTS.md: `checks/dressing_moving` added to the checks list; `lg_decomposition.py --prediction-only [--angular]
   [--path]` (spec 17, reference §4.7) in the plotting commands; the paper figure scripts named.
 - README.md: `plot_spectrum_map.py`, the helicity form of `plot_field.py`, the `<plus|minus>`/`--local-basis` options
-  of `plot_field_carrier_removed.py`, and the line-spectrum reference config added. Not committed.
+  of `plot_field_carrier_removed.py`, and the line-spectrum reference config added.
