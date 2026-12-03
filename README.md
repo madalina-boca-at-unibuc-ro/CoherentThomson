@@ -58,13 +58,17 @@ python3 py_scripts/particle/plot_trajectory.py
 python3 py_scripts/particle/plot_beam_scatter.py   # only if plot_beam_scatter=true
 python3 py_scripts/particle/plot_beam_density_z.py # analytic z-density; + histogram if plot_beam_scatter=true
 python3 py_scripts/radiation/plot_field.py <long|short|boundary|total> <mu> <nu> [--incident] [run_folder]
+python3 py_scripts/radiation/plot_field.py helicity <plus|minus> [run_folder] [--incident] [--local-basis]
+          # helicity components E_+- = (E_x -+ iE_y)/sqrt(2) of the total field (spec 13)
 python3 py_scripts/radiation/plot_all_components.py [--incident]
-python3 py_scripts/radiation/plot_field_carrier_removed.py [<long|short|boundary|total> [<mu> <nu>]] [run_folder]
-          # the field times e^{-ik_N(R-Z)} (spherical carrier removed); every component by default, or one range, or
-          # one component; flat detectors only (theory/specs/04_radial_phase_removal.md)
+python3 py_scripts/radiation/plot_field_carrier_removed.py [<long|short|boundary|total> [<mu> <nu>] | <plus|minus>] [run_folder] [--local-basis]
+          # the field times e^{-ik_N(R-Z)} (spherical carrier removed); every component and both helicities by
+          # default, or one range, one component or one helicity; flat detectors only
+          # (theory/specs/04_radial_phase_removal.md)
 python3 py_scripts/radiation/plot_point_spectrum.py <long|short|boundary|total> <mu> <nu>   # dense_frequency_spectrum=true
 python3 py_scripts/radiation/plot_point_spectrum_all.py            # every range/component + |F| overviews
 python3 py_scripts/radiation/plot_point_spectrum_observables.py    # local spin/energy densities and fluxes vs omega
+python3 py_scripts/radiation/plot_spectrum_map.py [run_folder] [--range R]   # dense spectrum on a screen line: (theta, omega) maps
 python3 py_scripts/radiation/plot_spherical_components.py <long|short|boundary> <E|B> <r|theta|phi>  # spherical detector
 python3 py_scripts/radiation/plot_observables.py [--incident] [run_folder]   # angular momentum / energy observables
 ```
@@ -79,8 +83,8 @@ frequency/envelope/polarization/mode, beam particle count/geometry, initial mome
 formula and spectrum settings, and thread count. Provided configs:
 
 - `config/reference/`: one reference config per beam situation (2D random, 2D lattice, 3D random with Gaussian
-  ends, the same modulated, uniform and modulated lattice stacks, and a one-point dense spectrum), all on the same
-  laser and screen. Don't edit them for a run: copy one to `config/work/` (ignored by git). Index and costs:
+  ends, the same modulated, uniform and modulated lattice stacks, a one-point dense spectrum and a dense spectrum
+  on a screen line), all on the same laser and screen. Don't edit them for a run: copy one to `config/work/` (ignored by git). Index and costs:
   `config/reference/README.md`.
 - `config/config.cfg`: the default working config (a copy of `reference/random_2d.cfg`); the plotting scripts read
   `output_folder` from it.

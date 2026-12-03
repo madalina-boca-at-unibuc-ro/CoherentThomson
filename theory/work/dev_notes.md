@@ -368,3 +368,10 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   switches p = 0 -> 1 -> 2 -> 3 (a0^2 N_c >= 4); the maximum ~0.5–0.55 is the thin-lens z_R/2. Share falls 0.99 ->
   0.85 (1.9) -> 0.70 (2.9) -> 0.44 (8). LG (2, 2): z0 <= 0.25, share falls more slowly to 0.53. N_c = 30 and 8 agree
   at fixed a0^2 N_c to <= 0.05 in z0 and ~0.01 in share: the lens scales with a0^2 N_c.
+
+## 2026-12-03: AGENTS.md / README.md refresh
+
+- AGENTS.md: `checks/dressing_moving` added to the checks list; `lg_decomposition.py --prediction-only [--angular]
+  [--path]` (spec 17, reference §4.7) in the plotting commands; the paper figure scripts named.
+- README.md: `plot_spectrum_map.py`, the helicity form of `plot_field.py`, the `<plus|minus>`/`--local-basis` options
+  of `plot_field_carrier_removed.py`, and the line-spectrum reference config added. Not committed.

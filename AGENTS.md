@@ -103,14 +103,17 @@ Elsewhere:
 - `reports/2026_thomson_paper/`: the paper (`~/Dropbox/pub/ms/2026-Thomson`, its `AI_NOTES.md`): `prelim/<figure>/`
   generated configs (`make_configs.py`, never edited by hand) and `run_all.sh`, runs in
   `~/output/paper_2026/prelim/<figure>/<id>/`; `figures/fig_<name>.py` write one PDF per case into the manuscript's
-  `TeX/figures/`.
+  `TeX/figures/` (`fig_lens`, `fig_lg_content`, `fig_maps`, `fig_spectrum`, `table_lg_content`; their checks in
+  `figures/checks/`).
 - `reports/<name>/`: a report with every experiment that fed it (configs, batch and comparison scripts). Frozen configs
   are moved, never edited. `reports/2026-10-29_progress/`: the progress report; its `README.md` maps every quoted
   result to a run and a frozen config. Runs in `~/output/progress_report_20261029/`. If a quoted result changes,
   update the report.
 - `checks/` (index: `checks/README.md`): reusable checks, all writing to `~/output_tests/...`: the Thomson dipole,
-  one-electron configs, `nt_scan` (`trajectory_NT` convergence, ~3 min) and the lattice-stack checks. The latter
-  **reuse finished runs in `~/output_tests/lattice_stack/`: delete those after changing the solver.**
+  one-electron configs, `nt_scan` (`trajectory_NT` convergence, ~3 min), the lattice-stack checks and
+  `dressing_moving` (spec 17 test B: single-electron calibration of d_N; `dressing_moving.py make|run|compare`).
+  The lattice-stack checks **reuse finished runs in `~/output_tests/lattice_stack/`: delete those after changing the
+  solver.**
 
 ### Verification (stands in for tests; use a small copy in `config/work/`)
 
@@ -151,6 +154,7 @@ python3 py_scripts/radiation/plot_spectrum_map.py [run_folder] [--range R]      
 python3 py_scripts/radiation/plot_spherical_components.py <long|short|boundary> <E|B> <r|theta|phi>
 python3 py_scripts/radiation/plot_observables.py [--incident]   # rect./circular facing ±Oz (--incident: any)
 python3 py_scripts/radiation/lg_decomposition.py [--incident] ...   # options: theory/reference/lg_decomposition_reference.md
+python3 py_scripts/radiation/lg_decomposition.py --prediction-only [--angular] [--path]   # spec 17 coherent-source model only (§4.7)
 ```
 Helicity plots: E± = (E_x ∓ iE_y)/√2 (spin ±1 about lab +z, `field_components.py`); the title gives the power fraction
 and marks the dominant E_σ. Look at the carrier-removed version. `--local-basis` projects on each point's own transverse
