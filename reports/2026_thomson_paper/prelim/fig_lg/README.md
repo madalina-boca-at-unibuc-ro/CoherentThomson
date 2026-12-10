@@ -33,6 +33,10 @@ chosen from the results.
    `10um_LG22_a0_0p25_N1_map_R2048` (original Z, 2048 rings), since the ring-decimation check
    (`decimate_rings.py`, dev_notes 2026-11-30) put that share at 0.897 ± ~0.015. ~3 h per job on 256 CPUs.
 
+4. LG (0, 0), a0 = 0.1 (decided 2026-12-10, for Fig. 4 and the IV.D table): `run_all.sh lg00`, the two lines and the two
+   peak maps in one job. The maps use the model's peaks (`lens_cases.py`); check them against the lines, and change
+   `PEAKS` and rerun the maps if they differ by a sizeable part of the line width.
+
 Map screen: circular, 512 equal-area rings × 65 azimuths (64 distinct; `plot_observables` takes ∂_φ by FFT).
 Lattice: 1 λ, and 0.5 λ for the a0 = 0.25 N = 2 lines (grating replica beyond 1.5 × the screen radius).
 

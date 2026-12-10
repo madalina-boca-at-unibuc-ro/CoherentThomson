@@ -385,3 +385,12 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   exactly. Specs and older log entries keep the old path as history.
 - Before the move, `~/output/paper_2026` (Legion) was checked file by file against the Dropbox copy: identical except
   two `fig_spectrum` 800 nm `run_log.txt`, where Dropbox has the later "Spectrum map" section.
+
+## 2026-12-10: LG (0, 0) model check for paper IV.D (`prelim/fig_lg/lens_cases.py`, no solver runs)
+
+- d_N + path model, N = 1, 2, N_c = 30: LG (0, 0) at a0 = 0.1 is a clean lens: one mode (p = 0, share 0.974 / 0.953),
+  z0/Z_* = 0.43 / 0.33, w = 0.84 / 0.40 w0; peaks predicted at omega/omega_1 = 1.002 / 1.999. At 0.15 the N = 1 share is
+  0.88, at 0.25 0.61. Undressed source fidelity 0.89 / 0.47 at a0 = 0.1. Table `analysis/lens_cases.md`.
+- Check on LG (0, 2), both a0 and N: shares within 6e-3 of the simulated maps, z0 within 0.025, w within 0.03 w0.
+- Configs for LG (0, 0), a0 = 0.1 generated (`make_configs.py`: `laser_lg_l` now per mode); `run_all.sh lg00` runs the two
+  lines and the two maps at the model's peaks (1.0019, 1.9988), ~25 CPU h. Not launched. Z2/Z4 configs exist, not in `lg00`.

@@ -16,6 +16,9 @@ Two stages, as in IV.B / IV.C (spectrum first):
      not the limit), ids `*_map_Z2`, `*_map_Z4`; the LG coefficients at a fixed (w0, z0) must not depend on Z. Plus
      RING_CHECK: one peak map at the original Z with N_R RING_CHECK_N_R (`*_map_R2048`), for the ring resolution of
      LG (2, 2) a0 = 0.25 N = 1.
+  4. LG (0, 0), a0 = 0.1 (2026-12-10, the clean lens of Fig. 4): lines and peak maps in one job (`run_all.sh lg00`).
+     The peak maps are at the frequencies predicted by lens_cases.py, to be confirmed on the lines; no a0 = 0.25 and
+     no map at omega_{N,ref}.
 
 Shared physics: config/reference/spectrum_line_lattice_2d.cfg (polar lattice, beam radius from the LG table: 2.37 w0
 for (0, 2), 3.22 w0 for (2, 2); long_distance_direct_approx, trajectory_NT 100, cutoff 6). Each map config is its line
@@ -50,8 +53,9 @@ FREQ, PZ = 0.004556, 13.483               # 10 um, gamma = 13.520 (runs_sec4_pla
 Z_OVER_ZS = 2.81
 REPLICA_MARGIN = 1.5
 SPACINGS = (1.0, 0.5, 0.25)
-LG_RADIUS_W0 = {(0, 2): 2.37, (2, 2): 3.22}   # IoUtils::lg_beam_radius_in_w0 (beam_cylinder_radius -1)
-MODES = [(0, 2), (2, 2)]
+LG_RADIUS_W0 = {(0, 0): 1.86, (0, 2): 2.37, (2, 2): 3.22}   # IoUtils::lg_beam_radius_in_w0 (beam_cylinder_radius -1)
+MODES = [(0, 2), (2, 2), (0, 0)]
+ONLY_AMPLITUDES = {(0, 0): ('0p1',)}      # default: all
 # a0 tag -> a0, line theta_max / theta_*, line points, frequency step, per N: line window (omega/omega_1)
 AMPLITUDES = {
     '0p1': dict(a0=0.1, theta_max=8.0, Nx=128, step=0.0005, N={1: (0.90, 1.10), 2: (1.90, 2.10)}),
@@ -72,6 +76,8 @@ PEAKS = {
     ('LG02', '0p25', 1): 1.0234, ('LG02', '0p25', 2): 2.0408,
     ('LG22', '0p1', 1): 1.0035, ('LG22', '0p1', 2): 2.0042,
     ('LG22', '0p25', 1): 1.0269, ('LG22', '0p25', 2): 2.0429,
+    # model peaks (analysis/lens_cases.csv), to be confirmed on the line runs
+    ('LG00', '0p1', 1): 1.0019, ('LG00', '0p1', 2): 1.9988,
 }
 # costs: dense line ~(6.4 + 0.5 N_omega) us, map ~2.5 us per electron, screen point and cycle (fig_spectrum / fig_maps)
 OVERRIDES = {
@@ -83,7 +89,6 @@ OVERRIDES = {
     'laser_delay': '0.0 cycles_adim',
     'laser_frequency': f'{FREQ}',
     'average_pz': f'{PZ} mc',
-    'laser_lg_l': '2',
     'laser_lg_w0': f'{W0_OVER_LAMBDA:.1f} lambda',
     'detector_type': 'rectangular',
     'rectangular_detector_x_min': '0.0 w0',
@@ -137,6 +142,8 @@ def main():
     for p, l in MODES:
         mode_tag = f'LG{p}{l}'
         for a_tag, amp in AMPLITUDES.items():
+            if a_tag not in ONLY_AMPLITUDES.get((p, l), AMPLITUDES):
+                continue
             a0 = amp['a0']
             Z = Z_OVER_ZS * D * D / (1.0 + a0 * a0 / 2.0) * math.pi * W0_OVER_LAMBDA   # in w0
             line_cfg = {}
@@ -152,6 +159,7 @@ def main():
                     'output_folder': f'{OUTPUT_ROOT}/{run_id}',
                     'laser_a0': f'{a0}',
                     'laser_lg_p': str(p),
+                    'laser_lg_l': str(l),
                     'rectangular_detector_distance': f'{Z:.1f} w0',
                     'rectangular_detector_x_max': f'{x_max:.3f} w0',
                     'rectangular_detector_Nx': str(amp['Nx']),
@@ -175,7 +183,7 @@ def main():
             # stage 2: maps
             theta_max, n_r = MAP[a_tag]['theta_max'], MAP[a_tag]['N_R']
             jobs = []
-            if a_tag == '0p1':   # stage 1: both harmonics at omega_N,ref in one run
+            if a_tag == '0p1' and (p, l) != (0, 0):   # stage 1: both harmonics at omega_N,ref in one run
                 jobs.append((f'10um_{mode_tag}_a0_{a_tag}_map', 2.0, {'N_harmonics': '2', 'N_harmonics_min': '1'},
                              'N = 1, 2 at omega_N,ref', 1, n_r))
             for N in (1, 2):     # stage 2: one harmonic at its spectral peak
