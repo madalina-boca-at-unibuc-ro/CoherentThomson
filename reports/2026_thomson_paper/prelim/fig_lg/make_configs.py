@@ -65,6 +65,9 @@ AMPLITUDES = {
 # a0 = 0.25 radius from the stage-1 lines (dev_notes 2026-11-28): LG (2, 2) has 0.4% (N = 1) and 1.9% (N = 2) of the
 # flux beyond 8 theta_*, 1.5-2e-4 beyond 12; so 16 theta_*, with N_R doubled to keep the ring density.
 MAP = {'0p1': dict(theta_max=8.0, N_R=512), '0p25': dict(theta_max=16.0, N_R=1024)}
+# LG (0, 0) maps (dev_notes 2026-12-10): bright on the axis, at the centre of the lattice and of the screen, so a finer
+# lattice (1 lambda left a 1.7% spurious field in N = 2) and more rings.
+MAP_LG00 = dict(N_R=2048, d=0.5)
 N_PHI = 65
 Z_FACTORS = (2, 4)                        # stage 3: distance and screen radius x factor
 RING_CHECK = ('LG22', '0p25', 1)          # stage 3: this peak map with RING_CHECK_N_R rings at the original Z
@@ -182,6 +185,8 @@ def main():
                 print(f'{run_id:<36}{Z:>9.1f}{x_max:>8.2f}{d:>11}{n_e:>10.0f}{amp["Nx"]:>8}{n_omega:>8}{cpu:>8.1f}')
             # stage 2: maps
             theta_max, n_r = MAP[a_tag]['theta_max'], MAP[a_tag]['N_R']
+            if (p, l) == (0, 0):
+                n_r = MAP_LG00['N_R']
             jobs = []
             if a_tag == '0p1' and (p, l) != (0, 0):   # stage 1: both harmonics at omega_N,ref in one run
                 jobs.append((f'10um_{mode_tag}_a0_{a_tag}_map', 2.0, {'N_harmonics': '2', 'N_harmonics_min': '1'},
@@ -194,14 +199,14 @@ def main():
                 peak_keys = {'omega_list': f'{N}:{peak} first_harmonic_frequency'}
                 base_id = f'10um_{mode_tag}_a0_{a_tag}_N{N}_map'
                 jobs.append((base_id, peak, peak_keys, f'N = {N} at the peak {peak}', 1, n_r))
-                for f in Z_FACTORS:          # stage 3: Z test
+                for f in () if (p, l) == (0, 0) else Z_FACTORS:          # stage 3: Z test
                     jobs.append((f'{base_id}_Z{f}', peak, peak_keys, f'N = {N} at the peak {peak}, Z x {f}', f, n_r))
                 if (mode_tag, a_tag, N) == RING_CHECK:
                     jobs.append((f'{base_id}_R{RING_CHECK_N_R}', peak, peak_keys,
                                  f'N = {N} at the peak {peak}, ring check', 1, RING_CHECK_N_R))
             for run_id, omega_max, freq_keys, what, z_factor, n_r in jobs:
                 R = theta_max * Z_OVER_ZS * z_factor
-                d = spacing(omega_max, theta_max)
+                d = MAP_LG00['d'] if (p, l) == (0, 0) else spacing(omega_max, theta_max)
                 lines = list(line_cfg[1])
                 values = {
                     'output_folder': f'{OUTPUT_ROOT}/{run_id}',

@@ -394,3 +394,23 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
 - Check on LG (0, 2), both a0 and N: shares within 6e-3 of the simulated maps, z0 within 0.025, w within 0.03 w0.
 - Configs for LG (0, 0), a0 = 0.1 generated (`make_configs.py`: `laser_lg_l` now per mode); `run_all.sh lg00` runs the two
   lines and the two maps at the model's peaks (1.0019, 1.9988), ~25 CPU h. Not launched. Z2/Z4 configs exist, not in `lg00`.
+
+## 2026-12-10: n90, the number of LG modes holding 90% of the power (`prelim/fig_lg/lg_modes.py`)
+
+- Radial reduction of the 8 peak maps, finer (w, z0) grid than lg_table, p <= 40 in the p <= 8 basis; a scan with p <= 20
+  gives the same basis. n90 (N = 1 / 2): LG (0, 2) a0 = 0.1: 1 / 1, 0.25: 3 / 4; LG (2, 2) 0.1: 1 / 7, 0.25: 2 / 15.
+- Unreliable: LG (2, 2) a0 = 0.25 N = 2 (the modes needed are clipped, screen norm down to 0.75; p = 3 at 0.487 now just
+  above p = 2); N = 1 of the same (90% passed only by p = 17). Table `analysis/lg_modes.md`. Not committed.
+
+## 2026-12-10: LG (0, 0) a0 = 0.1 runs (job 33438, commit 903454f)
+
+- Peaks on the lines: 1.002 (N = 1), 1.9985 (N = 2); the maps were at the model's 1.0019, 1.9988 (differences <= 3e-4, line
+  widths 0.0125, 0.0205): no rerun needed for the frequency.
+- N = 1 map agrees with the model to 1 - F = 1.3e-4. **N = 2 map contaminated by the 1 lambda lattice:** 1.7% of the power
+  is a spurious field at 5-8 theta_* that grows outwards (model: 1e-6 there), with l = -1 +- 6 components (6.3e-4; the
+  polar lattice's 6-electron first ring). LG (0, 2) has ~1e-4 of it: LG (0, 0) is bright at the lattice centre. Inside
+  4 theta_* the map and the model agree to 5e-4 of the total power. Rerun N = 2 with d = 0.5 lambda.
+- N = 1: the equal-area screen's r = 0 point carries ~11% of the flux (l = 0 is bright on axis), so the LG norms are off
+  by up to ~1%; more rings (2048) would cure it.
+- Confirmed: cutting the N = 2 map at 4.5 theta_* gives share 0.954 (model 0.953), same z0, w, n90. Maps rerun with
+  0.5 lambda and 2048 rings (`run_all.sh lg00maps`); they replace the 1 lambda runs (same ids, later timestamp).
