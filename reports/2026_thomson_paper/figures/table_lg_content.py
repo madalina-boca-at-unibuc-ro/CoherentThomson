@@ -5,8 +5,8 @@ Tables of Secs. IV.D and IV.E, as LaTeX fragments that the manuscript \\input's 
       n90 = number of modes (largest shares first) holding 90% of the power, basis waist w0_fit/w0, position z0/Z_*.
       From prelim/fig_lg/analysis/lg_modes.csv (lg_modes.py). LG (2, 2) at a0 = 0.25 is left out: n90 is not
       reliable there (dev_notes 2026-12-10).
-  tab_lg_fidelity.tex (IV.E, tab:lg_fidelity): fidelity of the coherent-source model without dressing (F_0), and 1 - F in
-      units of 1e-4 with d_N and the laser mode along the path. From analysis/lens_table.csv (analyse_lg.py --lens)
+  tab_lg_fidelity.tex (IV.E, tab:lg_fidelity): fidelities of the three coherent-source models: F_1 (u^N), and 1 - F in
+      units of 1e-4 for F_2 (u^N d_N) and F_3 (d_N and the laser mode along the path). From analysis/lens_table.csv (analyse_lg.py --lens)
       and, for LG (0, 0), analysis/lens_LG00.csv.
 No recomputation here: regenerate the sources first if the runs change.
 Usage: python3 table_lg_content.py
@@ -57,11 +57,15 @@ def main():
 
     t = pd.concat([pd.read_csv(os.path.join(ANALYSIS, f)) for f in ('lens_table.csv', 'lens_LG00.csv')])
     t = t[t['at'] == 'peak'].sort_values(['mode', 'a0', 'N'])
-    if len(t) != 10 or t['fid_path'].isna().any():
+    if len(t) != 10 or t[['fid_bare', 'fid_dN', 'fid_path']].isna().any(axis=None):
         raise SystemExit(f'expected the 10 peak cases with lens fidelities, got {len(t)}')
-    write('tab_lg_fidelity.tex', 'llc|cc',
-          r'Mode & $a_0$ & $N$ & $\mathcal F_0$ & $(1-\mathcal F_{d_N})\times10^4$',
-          [(r.mode, r.a0, r.N, [f'{r.fid_bare:.3f}', f'{1e4 * (1.0 - r.fid_path):.2f}']) for r in t.itertuples()])
+    def loss(f):                                             # 1 - F in units of 1e-4
+        x = 1e4 * (1.0 - f)
+        return f'{x:.2f}' if x < 10 else f'{x:.1f}'
+
+    write('tab_lg_fidelity.tex', 'llc|ccc',
+          r'Mode & $a_0$ & $N$ & $\mathcal F_1$ & $(1-\mathcal F_2)\times10^4$ & $(1-\mathcal F_3)\times10^4$',
+          [(r.mode, r.a0, r.N, [f'{r.fid_bare:.3f}', loss(r.fid_dN), loss(r.fid_path)]) for r in t.itertuples()])
 
 
 if __name__ == '__main__':
