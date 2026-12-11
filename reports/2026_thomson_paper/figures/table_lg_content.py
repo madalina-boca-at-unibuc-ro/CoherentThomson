@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Tables of Secs. IV.D and IV.E, as LaTeX fragments that the manuscript \\input's (TeX/sections/04-flat_sheet.tex):
-  tab_lg_content.tex  (IV.D, tab:lg_content): LG content of E_- at the spectral peak: the dominant mode (p, l) and its power share,
+  tab_lg_content.tex  (IV.D, tab:lg_content): LG content of E_- at the spectral peak: the frequency (omega_1 = omega_1,ref), the dominant mode (p, l) and its power share,
       n90 = number of modes (largest shares first) holding 90% of the power, basis waist w0_fit/w0, position z0/Z_*.
       From prelim/fig_lg/analysis/lg_modes.csv (lg_modes.py). LG (2, 2) at a0 = 0.25 is left out: n90 is not
       reliable there (dev_notes 2026-12-10).
@@ -49,10 +49,10 @@ def main():
         if list(sel['N']) != [1, 2]:
             raise SystemExit(f'{mode} a0 = {a0}: expected N = 1, 2 in lg_modes.csv')
         for r in sel.itertuples():
-            rows.append((mode, a0, r.N, [f'$({r.p},{r.l})$', f'{r.share:.3f}', f'{r.n90:.0f}', f'{r.w_fit:.2f}',
+            rows.append((mode, a0, r.N, [f'{r.omega:.4f}', f'$({r.p},{r.l})$', f'{r.share:.3f}', f'{r.n90:.0f}', f'{r.w_fit:.2f}',
                                          f'{abs(r.z0) if abs(r.z0) < 0.005 else r.z0:.2f}']))
-    write('tab_lg_content.tex', 'llc|ccccc',
-          r'Laser & $a_0$ & $N$ & mode & share & $n_{90}$ & $w_{0,\rm fit}/w_0$ & $z_0/Z_*$', rows)
+    write('tab_lg_content.tex', 'llcc|ccccc',
+          r'Laser & $a_0$ & $N$ & $\omega/\omega_1$ & mode & share & $n_{90}$ & $w_{0,\rm fit}/w_0$ & $z_0/Z_*$', rows)
 
     t = pd.read_csv(os.path.join(ANALYSIS, 'lens_table.csv'))
     t = t[t['at'] == 'peak'].sort_values(['mode', 'a0', 'N'])
