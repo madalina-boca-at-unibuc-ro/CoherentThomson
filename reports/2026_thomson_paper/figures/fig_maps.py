@@ -4,7 +4,7 @@ Sec. IV.C figure (emitted field and angular-momentum fluxes): one PDF row per ca
 manuscript (TeX/sections/04-flat_sheet.tex). Each row, at the frequency of the spectral peak of that harmonic:
   (left)   Re[E_- e^{-ik(R-Z)}], the dominant helicity component with the spherical carrier about the origin removed,
            normalized to max|E_-|, on the screen in lab (x, y) / (D theta_*);
-  (middle) arg[E_- e^{-ik(R-Z)}], masked where |E_-| < PHASE_MASK max|E_-|; the predicted l is written on it;
+  (middle) arg[E_- e^{-ik(R-Z)}], masked where |E_-| < PHASE_MASK max|E_-|; the predicted l_N is written on it;
   (right)  radial profiles per unit theta/theta_* of the normal energy flux P_z (normalized to its screen integral)
            and of the spin and orbital angular-momentum fluxes Sigma_zz, Lambda_zz times omega, normalized by the
            same energy integral, so that their areas are the spin and orbital AM per photon (hbar = 1).
@@ -48,7 +48,7 @@ RUNS = os.path.expanduser('~/Dropbox/work/output/paper_2026/prelim/fig_maps')
 OUT = os.path.expanduser('~/Dropbox/pub/ms/2026-Thomson/TeX/figures')
 TABLE_OUT = os.path.expanduser('~/Dropbox/pub/ms/2026-Thomson/TeX/tables/tab_app_am.tex')
 
-# case -> (run id, harmonic N, predicted l = N(m + sigma) - sigma with m = -2, sigma = -1)
+# case -> (run id, harmonic N, predicted l_N = N(l_1 + sigma) - sigma with l_1 = -l_L = -2, sigma = -1)
 CASES = {
     'N1': ('10um_a0_1p0_Nc8_N1', 1, -2),
     'N2': ('10um_a0_1p0_Nc8_N2', 2, -5),
@@ -146,7 +146,7 @@ def draw_row(fig, axes, case, cbar=True, twin=False):
     ax_ph.tick_params(labelleft=False)
     ax_re.text(0.03, 0.97, rf'$N={N}$', transform=ax_re.transAxes, va='top', ha='left', bbox=LABEL_BOX)
     ax_re.text(0.97, 0.97, r'Re $E_-$', transform=ax_re.transAxes, va='top', ha='right', bbox=LABEL_BOX)
-    ax_ph.text(0.97, 0.97, rf'arg $E_-$, $l={l_pred}$', transform=ax_ph.transAxes, va='top', ha='right',
+    ax_ph.text(0.97, 0.97, rf'arg $E_-$, $l_{N}={l_pred}$', transform=ax_ph.transAxes, va='top', ha='right',
                bbox=LABEL_BOX)
     if cbar:
         fig.colorbar(m_re, cax=axes[3], ticks=[-1, 0, 1])
