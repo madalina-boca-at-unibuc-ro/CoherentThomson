@@ -7,7 +7,7 @@
 #   cd ~/work/c++/CoherentThomson && git pull
 #   tmux new -s lg
 #   srun --partition=cpu-wide --time=05:00:00 --cpus-per-task=128 --exclude=hpc-db01,hpc-ctrl01 \
-#        bash reports/2026_thomson_paper/prelim/fig_lg/run_all.sh [stage2 | zscan2 | zscan4 | lg00 | lg00maps | id ...]
+#        bash reports/2026_thomson_paper/prelim/fig_lg/run_all.sh [stage2 | zscan2 | zscan4 | lg00 | lg00maps | a0_1 | id ...]
 #   (detach: Ctrl-b d; never type exit inside tmux)
 # Stage 1 (default): use 128 CPUs, not 256: the a0 = 0.25, N = 2 line buffers (~0.04 GB per thread) would pass the
 # 8 GB cap. Estimate (make_configs.py): ~250 CPU h, ~2 h on 128 CPUs (job 32588: 2 h 20 min).
@@ -17,6 +17,7 @@
 # `zscan2` also runs the 2048-ring check of LG (2, 2) a0 = 0.25 N = 1 (~40 min).
 # LG (0, 0), a0 = 0.1 (`lg00`): its two lines and two peak maps; `lg00maps`: the maps only (0.5 lambda, 2048 rings:
 # ~400 CPU h, 1-2 h on 256 CPUs).
+# a0 = 1, N_c = 8 (`a0_1`): 8 maps for Table II (LG (0, 2), LG (0, 0), LG (2, 2)), shortest first; use --time=08:00:00.
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../../.." && pwd)"
@@ -39,6 +40,7 @@ case "${1:-}" in
   zscan2) IDS="$(for id in $STAGE2; do printf ' %s_Z2' "$id"; done) 10um_LG22_a0_0p25_N1_map_R2048" ;;
   zscan4) IDS="$(for id in $STAGE2; do printf ' %s_Z4' "$id"; done)" ;;
   lg00) IDS="10um_LG00_a0_0p1_N1_line 10um_LG00_a0_0p1_N2_line 10um_LG00_a0_0p1_N1_map 10um_LG00_a0_0p1_N2_map" ;;
+  a0_1) IDS="10um_LG02_a0_1p0_N1_map 10um_LG00_a0_1p0_N1_map_w0p861 10um_LG00_a0_1p0_N1_map_w1p053 10um_LG00_a0_1p0_N1_map_w1p413 10um_LG00_a0_1p0_N2_map 10um_LG02_a0_1p0_N2_map 10um_LG22_a0_1p0_N1_map 10um_LG22_a0_1p0_N2_map" ;;
   lg00maps) IDS="10um_LG00_a0_0p1_N1_map 10um_LG00_a0_0p1_N2_map" ;;
   *) IDS="${*:-$DEFAULT}" ;;
 esac

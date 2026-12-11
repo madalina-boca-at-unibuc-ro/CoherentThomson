@@ -423,3 +423,17 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   3-6 theta_*) is above the other cases' <= 2e-4; cause not investigated. `lg_modes.py` now merges into its table.
 - Paper: `figures/fig_lg_content.py` now makes the four-panel Fig. 4 (one PDF, joined panels, radial scan);
   `figures/table_lg_content.py` writes `tab_lg_content.tex` (IV.D, from `lg_modes.csv`) and `tab_lg_fidelity.tex` (IV.E).
+
+## 2026-12-11: models at a0 = 1 (paper Table II): the Fig. 3 maps have a lattice replica at the screen edge; stage 5 configs
+
+- Fig. 3 maps (LG (0, 2), a0 = 1, N_c = 8) against the models: 1 - F_2 / 1 - F_3 = 9.3e-3 / 9.2e-3 (N = 1), 5.5e-3 / 4.6e-3
+  (N = 2) (`prelim/fig_lg/lens_a0_1.py`). **Mostly numerical:** the residual by angle (as `checks/lg_map_residual.py`) is
+  8.8e-3 of the power beyond 12 theta_* (N = 1), 2.9e-3 beyond 13 (N = 2), where the model has 5e-4 or less; inside
+  10 theta_* it is 1.3e-4 (N = 1) and 1.7e-3 (N = 2).
+- Cause: the grating replica of the polar lattice, centred at pi w0/(omega d) = 24.8 / 24.7 theta_*, is as wide as the
+  beam (~12 theta_*), so its inner edge enters the 16 theta_* screen. The old rule (centre beyond 1.5 theta_max) ignores the
+  width. Rule for stage 5: pi w0/(omega d) >= theta_max + theta_beam (checked in `make_configs.py`). To be confirmed by the
+  LG (0, 2) reruns. The a0 <= 0.25 maps (narrower beams) are not affected by this estimate.
+- Stage 5 configs (`A0_1_MAPS`, `run_all.sh a0_1`; 8 maps, ~600 CPU h): LG (0, 2) N = 1, 2 on a finer lattice; LG (0, 0)
+  N = 1 at 0.861, 1.053, 1.413 omega_1 (no single peak: ~8 fringes of nearly equal height) and N = 2; LG (2, 2) N = 1, 2.
+  Smoke-tested (shrunken copies, all finish). Not launched.

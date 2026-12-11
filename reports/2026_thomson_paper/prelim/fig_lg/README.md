@@ -37,6 +37,11 @@ chosen from the results.
    peak maps in one job. The maps use the model's peaks (`lens_cases.py`); check them against the lines, and change
    `PEAKS` and rerun the maps if they differ by a sizeable part of the line width.
 
+5. a0 = 1, N_c = 8 (decided 2026-12-11, for Table II and the validity limit in IV.E): `run_all.sh a0_1`, 8 maps
+   (`A0_1_MAPS` in `make_configs.py`): LG (0, 2) N = 1, 2 (the `../fig_maps` runs on a finer lattice, so that the grating
+   replica stays off the screen); LG (0, 0) N = 1 at three fringes and N = 2; LG (2, 2) N = 1, 2. At the model's peaks:
+   the fidelity compares model and simulation at the same frequency, so no lines are needed first.
+
 Map screen: circular, 512 equal-area rings × 65 azimuths (64 distinct; `plot_observables` takes ∂_φ by FFT).
 Lattice: 1 λ, and 0.5 λ for the a0 = 0.25 N = 2 lines (grating replica beyond 1.5 × the screen radius).
 
