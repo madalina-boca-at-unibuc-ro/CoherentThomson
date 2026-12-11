@@ -13,8 +13,10 @@ wide grey. With --table, the per-photon spin and orbital AM of both wavelengths,
 relative L2 difference of the unit-norm E_- maps of the two wavelengths (area-weighted, overall phase fitted out; the
 two screens are the same grid in scaled units), as a LaTeX fragment (Supplemental Table S-am).
 
-Data: the 10 um runs of reports/2026_thomson_paper/prelim/fig_maps/ (latest run of each id under
-~/Dropbox/work/output/paper_2026/prelim/fig_maps/<id>/).
+Data (latest run of each id under ~/Dropbox/work/output/paper_2026/prelim/): the rows use the 10 um reruns on a finer
+lattice, fig_lg/10um_LG02_a0_1p0_N*_map (no grating replica on the screen; job 33476). --twin and --table compare with
+the 800 nm runs of fig_maps/, and therefore keep the 10 um runs of fig_maps/, on the same scaled lattice (both
+wavelengths then have the same replica, beyond 12 theta_*).
 
 Usage: python3 fig_maps.py [case ...] [--twin] [--table] [--preview PNG]
        (default: both cases; --preview also writes the rows stacked)
@@ -44,21 +46,22 @@ from plot_observables import (compute_observables, get_screen_area_weights_au,  
 from lg_decomposition import _get_E_total, screen_lab_xy  # noqa: E402
 from utils.scaled_parameters import scaled_parameters  # noqa: E402
 
-RUNS = os.path.expanduser('~/Dropbox/work/output/paper_2026/prelim/fig_maps')
+RUNS = os.path.expanduser('~/Dropbox/work/output/paper_2026/prelim')
 OUT = os.path.expanduser('~/Dropbox/pub/ms/2026-Thomson/TeX/figures')
 TABLE_OUT = os.path.expanduser('~/Dropbox/pub/ms/2026-Thomson/TeX/tables/tab_app_am.tex')
 
 # case -> (run id, harmonic N, predicted l_N = N(l_1 + sigma) - sigma with l_1 = -l_L = -2, sigma = -1)
 CASES = {
-    'N1': ('10um_a0_1p0_Nc8_N1', 1, -2),
-    'N2': ('10um_a0_1p0_Nc8_N2', 2, -5),
+    'N1': ('fig_maps/10um_a0_1p0_Nc8_N1', 1, -2),
+    'N2': ('fig_maps/10um_a0_1p0_Nc8_N2', 2, -5),
 }
-TWIN = {'N1': '800nm_a0_1p0_Nc8_N1', 'N2': '800nm_a0_1p0_Nc8_N2'}   # matched 800 nm runs (gamma = 3.884)
+FINE = {'N1': 'fig_lg/10um_LG02_a0_1p0_N1_map', 'N2': 'fig_lg/10um_LG02_a0_1p0_N2_map'}   # the rows without --twin
+TWIN = {'N1': 'fig_maps/800nm_a0_1p0_Nc8_N1', 'N2': 'fig_maps/800nm_a0_1p0_Nc8_N2'}   # matched 800 nm runs (gamma = 3.884)
 ROW_SIZE = (7.0, 2.2)           # inches: one row of three panels across a double column
 # Row layout in inches (row_axes): margins, colorbar width and gaps; the maps are square, as high as the row allows.
 ROW_BOTTOM, ROW_TOP, LEFT, RIGHT = 0.2, 0.17, 0.27, 0.12
 CBAR_PAD, CBAR_W, CBAR_GAP, PROFILE_PAD = 0.05, 0.08, 0.42, 0.12
-THETA_MAX = 12.0                # map half-width and profile range, in theta_* (99% of the power within 11.1 / 9.8)
+THETA_MAX = 12.0                # map half-width and profile range, in theta_* (99% of the power within 8.7 / 9.6)
 PHASE_MASK = 1e-3               # phase masked below this fraction of max|E_-| (outside the emission only)
 LABEL_BOX = dict(boxstyle='round,pad=0.15', fc='w', ec='none', alpha=0.85)
 plt.rcParams.update({'font.size': 7, 'axes.labelsize': 7, 'xtick.labelsize': 6, 'ytick.labelsize': 6,
@@ -126,7 +129,7 @@ def load(run_id):
 
 def draw_row(fig, axes, case, cbar=True, twin=False):
     run_id, N, l_pred = CASES[case]
-    d = load(TWIN[case] if twin else run_id)
+    d = load(TWIN[case] if twin else FINE[case])
     ax_re, ax_ph, ax_pr = axes[:3]
     lim = (-THETA_MAX, THETA_MAX)
 
