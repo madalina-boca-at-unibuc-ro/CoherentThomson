@@ -421,3 +421,5 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   0.974 / 0.953 (model 0.974 / 0.953), w 0.84 / 0.40 w0, z0 0.425 / 0.325 Z_*, n90 = 1 / 1.
 - Fidelity: bare 0.892 / 0.469, d_N 0.99996 / 0.9992, d_N + path 0.99998 / 0.9994. The N = 2 remainder (5.7e-4, l = -1, mostly
   3-6 theta_*) is above the other cases' <= 2e-4; cause not investigated. `lg_modes.py` now merges into its table.
+- Paper: `figures/fig_lg_content.py` now makes the four-panel Fig. 4 (one PDF, joined panels, radial scan);
+  `figures/table_lg_content.py` writes `tab_lg_content.tex` (IV.D, from `lg_modes.csv`) and `tab_lg_fidelity.tex` (IV.E).
