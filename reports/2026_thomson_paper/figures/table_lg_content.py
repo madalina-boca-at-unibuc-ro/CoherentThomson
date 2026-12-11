@@ -6,7 +6,8 @@ Tables of Secs. IV.D and IV.E, as LaTeX fragments that the manuscript \\input's 
       From prelim/fig_lg/analysis/lg_modes.csv (lg_modes.py). LG (2, 2) at a0 = 0.25 is left out: n90 is not
       reliable there (dev_notes 2026-12-10).
   tab_lg_fidelity.tex (IV.E, tab:lg_fidelity): fidelity of the coherent-source model without dressing (F_0), and 1 - F in
-      units of 1e-4 with d_N and the laser mode along the path. From analysis/lens_table.csv (analyse_lg.py --lens).
+      units of 1e-4 with d_N and the laser mode along the path. From analysis/lens_table.csv (analyse_lg.py --lens)
+      and, for LG (0, 0), analysis/lens_LG00.csv.
 No recomputation here: regenerate the sources first if the runs change.
 Usage: python3 table_lg_content.py
 """
@@ -54,10 +55,10 @@ def main():
     write('tab_lg_content.tex', 'llcc|ccccc',
           r'Laser & $a_0$ & $N$ & $\omega/\omega_1$ & mode & share & $n_{90}$ & $w_{0,\rm fit}/w_0$ & $z_0/Z_*$', rows)
 
-    t = pd.read_csv(os.path.join(ANALYSIS, 'lens_table.csv'))
+    t = pd.concat([pd.read_csv(os.path.join(ANALYSIS, f)) for f in ('lens_table.csv', 'lens_LG00.csv')])
     t = t[t['at'] == 'peak'].sort_values(['mode', 'a0', 'N'])
-    if len(t) != 8 or t['fid_path'].isna().any():
-        raise SystemExit(f'expected the 8 peak cases with lens fidelities, got {len(t)}')
+    if len(t) != 10 or t['fid_path'].isna().any():
+        raise SystemExit(f'expected the 10 peak cases with lens fidelities, got {len(t)}')
     write('tab_lg_fidelity.tex', 'llc|cc',
           r'Mode & $a_0$ & $N$ & $\mathcal F_0$ & $(1-\mathcal F_{d_N})\times10^4$',
           [(r.mode, r.a0, r.N, [f'{r.fid_bare:.3f}', f'{1e4 * (1.0 - r.fid_path):.2f}']) for r in t.itertuples()])
