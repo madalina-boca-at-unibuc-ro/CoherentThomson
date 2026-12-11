@@ -414,3 +414,10 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   by up to ~1%; more rings (2048) would cure it.
 - Confirmed: cutting the N = 2 map at 4.5 theta_* gives share 0.954 (model 0.953), same z0, w, n90. Maps rerun with
   0.5 lambda and 2048 rings (`run_all.sh lg00maps`); they replace the 1 lambda runs (same ids, later timestamp).
+
+## 2026-12-11: LG (0, 0) a0 = 0.1 maps rerun (job 33439, 0.5 lambda, 2048 rings)
+
+- The lattice artefact is gone: l = -1 +- 6 at 7e-9 (was 3e-4); power beyond 5 theta_* in N = 2 1.6% -> 2e-4. N = 1 / 2: share
+  0.974 / 0.953 (model 0.974 / 0.953), w 0.84 / 0.40 w0, z0 0.425 / 0.325 Z_*, n90 = 1 / 1.
+- Fidelity: bare 0.892 / 0.469, d_N 0.99996 / 0.9992, d_N + path 0.99998 / 0.9994. The N = 2 remainder (5.7e-4, l = -1, mostly
+  3-6 theta_*) is above the other cases' <= 2e-4; cause not investigated. `lg_modes.py` now merges into its table.

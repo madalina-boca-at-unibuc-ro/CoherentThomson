@@ -75,6 +75,9 @@ if __name__ == '__main__':
         rows.append(analyse(i)); print(i, 'done', flush=True)
     t = pd.DataFrame(rows)
     out = os.path.join(HERE, 'analysis', 'lg_modes')
+    if os.path.exists(out + '.csv'):                      # keep the rows of maps not analysed now
+        old = pd.read_csv(out + '.csv')
+        t = pd.concat([old[~old['id'].isin(t['id'])], t]).sort_values('id', ignore_index=True)
     t.to_csv(out + '.csv', index=False, float_format='%.6g')
     c = [x for x in t.columns if not x.startswith('share_p')]
     with open(out + '.md', 'w') as fh:
