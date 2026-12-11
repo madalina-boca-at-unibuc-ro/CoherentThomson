@@ -437,3 +437,13 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
 - Stage 5 configs (`A0_1_MAPS`, `run_all.sh a0_1`; 8 maps, ~600 CPU h): LG (0, 2) N = 1, 2 on a finer lattice; LG (0, 0)
   N = 1 at 0.861, 1.053, 1.413 omega_1 (no single peak: ~8 fringes of nearly equal height) and N = 2; LG (2, 2) N = 1, 2.
   Smoke-tested (shrunken copies, all finish). Launched: job 33476 (01c75a9).
+
+## 2026-12-11: a0 = 1 maps done (job 33476): models at a0 = 1, replica confirmed and removed
+
+- All 8 maps finished (3 h 10 min on hpc-node08), copied to `~/Dropbox/work/output/paper_2026/prelim/fig_lg/`. 1 - F_2 / 1 - F_3:
+  LG (0, 2) N = 1 2.2e-4 / 1.3e-4, N = 2 2.6e-3 / 1.8e-3; LG (2, 2) 1.8e-3 / 5.0e-4, 8.0e-3 / 3.1e-3; LG (0, 0) N = 1 at 0.861, 1.053,
+  1.413: 4.2e-4 / 3.4e-4, 1.7e-3 / 1.4e-3, 4.2e-3 / 3.8e-3, N = 2 4.7e-3 / 4.1e-3. (`figures/checks/lg_a0_1_models.py`)
+- The replica explanation holds: on the finer lattice the LG (0, 2) residual beyond 12 theta_* falls from 8.9e-3 to 1.7e-6 (N = 1)
+  and from 2.9e-3 to 4e-6 (N = 2).
+- Paper: Table II and Fig. 3 use these runs. `fig_maps.py --twin` and `--table` still use the old `fig_maps` runs, on the
+  800 nm runs' lattice.
