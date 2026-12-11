@@ -436,4 +436,4 @@ within 6% of the far field at Z/Z_* = 2.81). Lambda_zz/P_z is copied from the ru
   LG (0, 2) reruns. The a0 <= 0.25 maps (narrower beams) are not affected by this estimate.
 - Stage 5 configs (`A0_1_MAPS`, `run_all.sh a0_1`; 8 maps, ~600 CPU h): LG (0, 2) N = 1, 2 on a finer lattice; LG (0, 0)
   N = 1 at 0.861, 1.053, 1.413 omega_1 (no single peak: ~8 fringes of nearly equal height) and N = 2; LG (2, 2) N = 1, 2.
-  Smoke-tested (shrunken copies, all finish). Not launched.
+  Smoke-tested (shrunken copies, all finish). Launched: job 33476 (01c75a9).
