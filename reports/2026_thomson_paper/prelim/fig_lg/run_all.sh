@@ -18,13 +18,22 @@
 # LG (0, 0), a0 = 0.1 (`lg00`): its two lines and two peak maps; `lg00maps`: the maps only (0.5 lambda, 2048 rings:
 # ~400 CPU h, 1-2 h on 256 CPUs).
 # a0 = 1, N_c = 8 (`a0_1`): 8 maps for Table II (LG (0, 2), LG (0, 0), LG (2, 2)), shortest first; use --time=08:00:00.
+# Frequency scan (`oscan`, stage 6 of make_configs.py): 12 runs `10um_LG02_a0_{0p25,1p0}_N{1,2}_map_oscan{0,1,2}`, 4
+# frequencies each. Meant as one job per id in parallel: build once (`run_all.sh build`), then each job with
+# SKIP_BUILD=1 (parallel jobs must not rebuild the shared build/ and bin/; all compute nodes are AMD EPYC 7713).
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../../.." && pwd)"
 cd "$REPO" || exit 1
 if ! command -v cmake >/dev/null && [ -d "$HOME/anaconda3/bin" ]; then export PATH="$HOME/anaconda3/bin:$PATH"; fi
 echo "host $(hostname), $(nproc) CPUs, commit $(git rev-parse --short HEAD)"
-cmake -B build/ && cmake --build build/ --clean-first -j "$(nproc)" || exit 1
+if [ "${SKIP_BUILD:-0}" = 1 ]; then
+  [ -x ./bin/coherent_thomson_solver ] || { echo "SKIP_BUILD=1 but no ./bin/coherent_thomson_solver"; exit 1; }
+  echo "SKIP_BUILD=1: using the existing ./bin/coherent_thomson_solver"
+else
+  cmake -B build/ && cmake --build build/ --clean-first -j "$(nproc)" || exit 1
+fi
+[ "${1:-}" = build ] && { echo "built"; exit 0; }
 
 DEFAULT=""
 for a in 0p25 0p1; do
@@ -42,6 +51,7 @@ case "${1:-}" in
   lg00) IDS="10um_LG00_a0_0p1_N1_line 10um_LG00_a0_0p1_N2_line 10um_LG00_a0_0p1_N1_map 10um_LG00_a0_0p1_N2_map" ;;
   a0_1) IDS="10um_LG02_a0_1p0_N1_map 10um_LG00_a0_1p0_N1_map_w0p861 10um_LG00_a0_1p0_N1_map_w1p053 10um_LG00_a0_1p0_N1_map_w1p413 10um_LG00_a0_1p0_N2_map 10um_LG02_a0_1p0_N2_map 10um_LG22_a0_1p0_N1_map 10um_LG22_a0_1p0_N2_map" ;;
   lg00maps) IDS="10um_LG00_a0_0p1_N1_map 10um_LG00_a0_0p1_N2_map" ;;
+  oscan) IDS="$(for a in 0p25 1p0; do for N in 1 2; do for k in 0 1 2; do printf ' 10um_LG02_a0_%s_N%s_map_oscan%s' $a $N $k; done; done; done)" ;;
   *) IDS="${*:-$DEFAULT}" ;;
 esac
 failed=""

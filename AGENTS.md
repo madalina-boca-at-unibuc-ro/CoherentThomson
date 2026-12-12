@@ -50,8 +50,8 @@ Anaconda on the servers. Compilers differ between machines.
 - **Agent access:** passwordless `ssh 10.23.13.51` from the Legion laptop (over NetBird); from the Dell G15, `ssh hpc`
   (user `madalinaboca`, `ProxyJump teorie.ro`: no NetBird needed). Checkout `~/work/c++/CoherentThomson`.
   The agent can `git pull` there and start runs in a detached tmux (`tmux new -d -s <name> "... srun ..."`), with the
-  Anaconda PATH exported (`theory/cluster.md`), then `rsync` the run folders back. `git push` to GitHub fails from
-  the agent's shell (HTTPS credentials): the user pushes.
+  Anaconda PATH exported (`theory/cluster.md`), then `rsync` the run folders back. The agent can `git push` to GitHub
+  from both laptops (fixed 2026-12-12).
 
 **teorie.ro** (single server `ad1`, 32 CPUs, no Slurm; `theory/cluster.md` §3): stands in while the cluster's NetBird
 login is down. Checkout `~/work/bin/c++/CoherentThomson`, GCC 11.5, no `tmux` (use `screen`); passwordless
