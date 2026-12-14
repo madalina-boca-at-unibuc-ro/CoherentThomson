@@ -23,6 +23,9 @@
 # SKIP_BUILD=1 (parallel jobs must not rebuild the shared build/ and bin/; all compute nodes are AMD EPYC 7713).
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# Other run sets reuse this script: CONFIG_DIR (default: configs/ here) and OUT_DIR (default: the fig_lg output folder).
+CONFIG_DIR="${CONFIG_DIR:-$HERE/configs}"
+OUT_DIR="${OUT_DIR:-$HOME/Dropbox/work/output/paper_2026/prelim/fig_lg}"
 REPO="$(cd "$HERE/../../../.." && pwd)"
 cd "$REPO" || exit 1
 if ! command -v cmake >/dev/null && [ -d "$HOME/anaconda3/bin" ]; then export PATH="$HOME/anaconda3/bin:$PATH"; fi
@@ -57,12 +60,12 @@ esac
 failed=""
 for id in $IDS; do
   echo "=== $id  $(date)"
-  ./bin/coherent_thomson_solver "$HERE/configs/$id.cfg" || failed="$failed $id"
+  ./bin/coherent_thomson_solver "$CONFIG_DIR/$id.cfg" || failed="$failed $id"
 done
 
 PY="${PYTHON:-python3}"
 for id in $IDS; do
-  run="$(ls -d "$HOME/Dropbox/work/output/paper_2026/prelim/fig_lg/$id"/*/ 2>/dev/null | sort | tail -1)"
+  run="$(ls -d "$OUT_DIR/$id"/*/ 2>/dev/null | sort | tail -1)"
   [ -n "$run" ] && [ -f "$run/radiation_field.dat" ] || continue
   echo "=== post-process $id: $run  $(date)"
   "$PY" py_scripts/utils/scaled_parameters.py "$run" --write-log || echo "scaled_parameters failed: $id"
